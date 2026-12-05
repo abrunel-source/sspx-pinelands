@@ -16,7 +16,7 @@ Website and content management system for the **Chapel of Our Lady of the Blesse
 | **Content › Events** | The next upcoming event appears in the Community section. Otherwise it reads "Coming soon". |
 | **Content › Media library** | Photos, with focal point and required alt text. |
 | **Inbox › Form submissions** | Every contact message, mailing-list sign-up and school registration, with a status and internal notes. Messages the spam filter caught are marked **Spam** and are not emailed. |
-| **Settings › Site settings** | Phone, email, address, map, YouTube and podcast links, and **the address website forms are emailed to** (default `o.keiser@fsspx.email`). |
+| **Settings › Site settings** | Phone, email, address, map, YouTube and podcast links, and **the address website forms are emailed to** (default `capetown@sspx.org.za`). |
 | **Admin › Users / Roles** | Who can sign in, and what each person can see and change. |
 
 **Drafts and live preview.** The home page, Mass schedule, news posts and events autosave as drafts. Open **Live preview** to see the real page update as you type, on phone, tablet or desktop sizes, then press **Publish**. Visitors only ever see published content. Every change is kept under **Versions** and can be restored. News posts can also be scheduled to publish later.

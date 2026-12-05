@@ -102,6 +102,7 @@ export const toRoman = (n: number) => {
 }
 
 export const telHref = (phone: string) => {
-  const digits = phone.replace(/[^\d+]/g, '')
+  // "+27 (011) …" keeps the trunk 0 in print; the dialled number drops it.
+  const digits = phone.replace(/[^\d+]/g, '').replace(/^\+270/, '+27')
   return `tel:${digits.startsWith('0') ? `+27${digits.slice(1)}` : digits}`
 }

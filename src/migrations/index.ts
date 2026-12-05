@@ -17,6 +17,7 @@ import * as migration_20261113_090000_notices_13_23_november from './20261113_09
 import * as migration_20261119_090000_notices_retreat from './20261119_090000_notices_retreat';
 import * as migration_20261128_150000_notices_4_9_december from './20261128_150000_notices_4_9_december';
 import * as migration_20261205_090000_notices_update_5_december from './20261205_090000_notices_update_5_december';
+import * as migration_20261205_120000_contact_and_retreat_line from './20261205_120000_contact_and_retreat_line';
 
 export const migrations = [
   {
@@ -113,5 +114,10 @@ export const migrations = [
     up: migration_20261205_090000_notices_update_5_december.up,
     down: migration_20261205_090000_notices_update_5_december.down,
     name: '20261205_090000_notices_update_5_december',
+  },
+  {
+    up: migration_20261205_120000_contact_and_retreat_line.up,
+    down: migration_20261205_120000_contact_and_retreat_line.down,
+    name: '20261205_120000_contact_and_retreat_line',
   },
 ];
