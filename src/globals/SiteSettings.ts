@@ -22,13 +22,13 @@ export const SiteSettings: GlobalConfig = {
             {
               type: 'row',
               fields: [
-                { name: 'phone', type: 'text', required: true, defaultValue: '+27 11 763 1050', admin: { width: '50%' } },
+                { name: 'phone', type: 'text', required: true, defaultValue: '+27 (011) 7631050', admin: { width: '50%' } },
                 {
                   name: 'email',
                   label: 'Public email',
                   type: 'email',
                   required: true,
-                  defaultValue: 'sspxcapetown@gmail.com',
+                  defaultValue: 'capetown@sspx.org.za',
                   admin: { width: '50%' },
                 },
               ],
@@ -38,7 +38,7 @@ export const SiteSettings: GlobalConfig = {
               label: 'Send website forms to',
               type: 'email',
               required: true,
-              defaultValue: 'o.keiser@fsspx.email',
+              defaultValue: 'capetown@sspx.org.za',
               admin: {
                 description:
                   'Contact messages, mailing-list sign-ups and school registrations are emailed here. They are also kept under Form submissions.',
