@@ -1,7 +1,8 @@
 import type { GlobalConfig } from 'payload'
 
 import { globalAccess } from '../access/permissions'
-import { revalidateSite } from '../hooks/revalidate'
+import { revalidateGlobal } from '../hooks/revalidate'
+import { TAGS } from '../lib/tags'
 
 export const AnnouncementBanner: GlobalConfig = {
   slug: 'announcement-banner',
@@ -12,7 +13,7 @@ export const AnnouncementBanner: GlobalConfig = {
       'A banner for a coming event: shown large under the welcome section of the home page, and as a slim strip under the menu on every other page.',
   },
   access: globalAccess('announcement-banner'),
-  hooks: { afterChange: [revalidateSite] },
+  hooks: { afterChange: [revalidateGlobal(TAGS.announcementBanner)] },
   fields: [
     {
       type: 'row',

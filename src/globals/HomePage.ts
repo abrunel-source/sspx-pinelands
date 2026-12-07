@@ -1,7 +1,8 @@
 import type { Field, GlobalConfig } from 'payload'
 
 import { enforceGlobalPublish, globalAccess } from '../access/permissions'
-import { revalidateSite } from '../hooks/revalidate'
+import { revalidateGlobal } from '../hooks/revalidate'
+import { TAGS } from '../lib/tags'
 import { previewPath } from '../lib/url'
 
 const eyebrow = (defaultValue: string): Field => ({
@@ -37,7 +38,7 @@ export const HomePage: GlobalConfig = {
   access: globalAccess('home-page'),
   hooks: {
     beforeChange: [enforceGlobalPublish('home-page')],
-    afterChange: [revalidateSite],
+    afterChange: [revalidateGlobal(TAGS.homePage)],
   },
   versions: { drafts: { autosave: { interval: 800 } }, max: 50 },
   fields: [

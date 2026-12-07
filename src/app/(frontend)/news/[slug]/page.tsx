@@ -11,7 +11,8 @@ import { getPayloadClient } from '@/lib/payload'
 import { getPostBySlug } from '@/lib/queries'
 import type { Media } from '@/payload-types'
 
-export const revalidate = 3600
+// Refreshed on demand when a post is saved (src/hooks/revalidate.ts); the week is only a safety net.
+export const revalidate = 604800
 
 type Props = { params: Promise<{ slug: string }> }
 

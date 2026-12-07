@@ -1,12 +1,16 @@
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
   GlobalAfterChangeHook,
 } from 'payload'
 
-// Pages are rendered once and cached. These hooks refresh the cache whenever
-// published content changes, so edits show on the live site immediately.
+import { ALL_TAGS, TAGS } from '../lib/tags'
+
+// Pages are rendered once and cached, and CMS reads are kept in the data cache
+// under tags (src/lib/tags.ts). These hooks expire the tags and pages whenever
+// published content changes, so edits show on the live site immediately and the
+// database is not queried again until then.
 // Saving a draft does not touch the cache; drafts are only seen in preview.
 
 const safeRevalidate = (path: string, type?: 'layout' | 'page') => {
@@ -17,18 +21,35 @@ const safeRevalidate = (path: string, type?: 'layout' | 'page') => {
   }
 }
 
-/** Every page shows the header, footer and Mass times, so refresh the whole site. */
-export const revalidateSite: GlobalAfterChangeHook = ({ doc, req }) => {
-  if (!req.context.disableRevalidate) safeRevalidate('/', 'layout')
-  return doc
+const safeExpireTags = (tags: readonly string[]) => {
+  try {
+    for (const tag of tags) revalidateTag(tag, { expire: 0 })
+  } catch {
+    // Outside a Next.js request (seed script, migrations) there is no cache to clear.
+  }
 }
+
+/** Every page shows the header, footer and Mass times, so refresh the whole site. */
+export const revalidateGlobal =
+  (tag: string): GlobalAfterChangeHook =>
+  ({ doc, previousDoc, req }) => {
+    // Globals without drafts have no _status: always refresh.
+    const draftOnly = doc._status === 'draft' && previousDoc?._status !== 'published'
+    if (!req.context.disableRevalidate && !draftOnly) {
+      safeExpireTags([tag])
+      safeRevalidate('/', 'layout')
+    }
+    return doc
+  }
 
 export const revalidatePost: CollectionAfterChangeHook = ({ doc, previousDoc, req }) => {
   if (req.context.disableRevalidate) return doc
   if (doc._status === 'published' || previousDoc?._status === 'published') {
+    safeExpireTags([TAGS.posts])
     safeRevalidate('/')
     safeRevalidate('/news')
     safeRevalidate(`/news/${doc.slug}`)
+    safeRevalidate('/sitemap.xml')
     if (previousDoc?.slug && previousDoc.slug !== doc.slug) safeRevalidate(`/news/${previousDoc.slug}`)
   }
   return doc
@@ -36,18 +57,49 @@ export const revalidatePost: CollectionAfterChangeHook = ({ doc, previousDoc, re
 
 export const revalidatePostDelete: CollectionAfterDeleteHook = ({ doc, req }) => {
   if (req.context.disableRevalidate) return doc
+  safeExpireTags([TAGS.posts])
   safeRevalidate('/')
   safeRevalidate('/news')
   safeRevalidate(`/news/${doc?.slug}`)
+  safeRevalidate('/sitemap.xml')
   return doc
 }
 
-export const revalidateHome: CollectionAfterChangeHook = ({ doc, req }) => {
-  if (!req.context.disableRevalidate) safeRevalidate('/')
+export const revalidateHome =
+  (tag: string): CollectionAfterChangeHook =>
+  ({ doc, previousDoc, req }) => {
+    // Collections without drafts (feasts) have no _status: always refresh.
+    const draftOnly = doc._status === 'draft' && previousDoc?._status !== 'published'
+    if (!req.context.disableRevalidate && !draftOnly) {
+      safeExpireTags([tag])
+      safeRevalidate('/')
+    }
+    return doc
+  }
+
+export const revalidateHomeDelete =
+  (tag: string): CollectionAfterDeleteHook =>
+  ({ doc, req }) => {
+    if (!req.context.disableRevalidate) {
+      safeExpireTags([tag])
+      safeRevalidate('/')
+    }
+    return doc
+  }
+
+/** Uploaded images are embedded in cached content (alt text, URLs, sizes), so refresh it all. */
+export const revalidateMedia: CollectionAfterChangeHook = ({ doc, req }) => {
+  if (!req.context.disableRevalidate) {
+    safeExpireTags(ALL_TAGS)
+    safeRevalidate('/', 'layout')
+  }
   return doc
 }
 
-export const revalidateHomeDelete: CollectionAfterDeleteHook = ({ doc, req }) => {
-  if (!req.context.disableRevalidate) safeRevalidate('/')
+export const revalidateMediaDelete: CollectionAfterDeleteHook = ({ doc, req }) => {
+  if (!req.context.disableRevalidate) {
+    safeExpireTags(ALL_TAGS)
+    safeRevalidate('/', 'layout')
+  }
   return doc
 }

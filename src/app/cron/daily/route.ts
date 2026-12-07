@@ -1,8 +1,9 @@
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 
 import { expireBanner } from '@/lib/banner'
 import { isAuthorisedCron } from '@/lib/cron'
 import { getPayloadClient } from '@/lib/payload'
+import { TAGS } from '@/lib/tags'
 import { syncLatestHomily } from '@/lib/sync/youtube'
 
 export const dynamic = 'force-dynamic'
@@ -15,27 +16,25 @@ export async function GET(request: Request) {
 
   const payload = await getPayloadClient()
   const results: Record<string, unknown> = {}
-  let changed = false
 
   try {
-    const homily = await syncLatestHomily(payload)
-    results.homily = homily
-    changed ||= homily.updated
+    results.homily = await syncLatestHomily(payload)
   } catch (err) {
     payload.logger.error({ err }, '[cron] latest homily failed')
     results.homily = { error: (err as Error).message }
   }
 
   try {
-    const removed = await expireBanner(payload)
-    results.banner = { removed }
-    changed ||= removed
+    results.banner = { removed: await expireBanner(payload) }
   } catch (err) {
     payload.logger.error({ err }, '[cron] banner check failed')
     results.banner = { error: (err as Error).message }
   }
 
-  if (changed) revalidatePath('/', 'layout')
+  // Always refresh: the feasts, next event and banner on the pages depend on today's date.
+  // (Banner and homily changes also expire their own tags through the Payload hooks.)
+  revalidatePath('/', 'layout')
+  for (const tag of [TAGS.events, TAGS.feasts]) revalidateTag(tag, { expire: 0 })
   payload.logger.info({ results }, '[cron] daily')
   const failed = Object.values(results).some((r) => typeof r === 'object' && r && 'error' in r)
   return Response.json({ ok: !failed, ...results }, { status: failed ? 502 : 200 })
