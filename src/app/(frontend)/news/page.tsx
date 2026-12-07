@@ -6,7 +6,8 @@ import { Divider } from '@/components/site/Ornament'
 import { CATEGORY_LABELS, formatDate } from '@/lib/format'
 import { getPosts } from '@/lib/queries'
 
-export const revalidate = 3600
+// Refreshed on demand when a post is saved (src/hooks/revalidate.ts); the week is only a safety net.
+export const revalidate = 604800
 
 export const metadata: Metadata = {
   title: 'News & reading',

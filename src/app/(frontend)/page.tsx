@@ -18,7 +18,9 @@ import {
 } from '@/lib/queries'
 import { getServerSideURL } from '@/lib/url'
 
-export const revalidate = 3600
+// Refreshed on demand when an editor saves (src/hooks/revalidate.ts) and daily by /cron/daily;
+// the week is only a safety net, so visitors and bots never wake the database.
+export const revalidate = 604800
 
 export async function generateMetadata(): Promise<Metadata> {
   const home = await getHomePage()

@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { collectionAccess } from '../access/permissions'
 import { revalidateHome, revalidateHomeDelete } from '../hooks/revalidate'
+import { TAGS } from '../lib/tags'
 import { previewPath } from '../lib/url'
 
 export const LITURGICAL_COLOURS = [
@@ -74,7 +75,7 @@ export const Feasts: CollectionConfig = {
     },
   ],
   hooks: {
-    afterChange: [revalidateHome],
-    afterDelete: [revalidateHomeDelete],
+    afterChange: [revalidateHome(TAGS.feasts)],
+    afterDelete: [revalidateHomeDelete(TAGS.feasts)],
   },
 }

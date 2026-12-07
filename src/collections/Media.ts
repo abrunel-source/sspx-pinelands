@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { collectionAccess } from '../access/permissions'
 import { createdByField } from '../fields/createdBy'
+import { revalidateMedia, revalidateMediaDelete } from '../hooks/revalidate'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -39,4 +40,8 @@ export const Media: CollectionConfig = {
     },
     createdByField,
   ],
+  hooks: {
+    afterChange: [revalidateMedia],
+    afterDelete: [revalidateMediaDelete],
+  },
 }
