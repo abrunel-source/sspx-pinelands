@@ -19,7 +19,8 @@
     "test:unit": "cross-env NODE_OPTIONS=--no-deprecation payload run tests/unit.ts",
     "test:itn": "cross-env NODE_OPTIONS=--no-deprecation payload run tests/itn.ts",
     "test": "npm run test:unit && npm run test:itn",
-    "sync": "cross-env NODE_OPTIONS=--no-deprecation payload run src/scripts/sync.ts"
+    "sync": "cross-env NODE_OPTIONS=--no-deprecation payload run src/scripts/sync.ts",
+    "charnock:import": "cross-env NODE_OPTIONS=--no-deprecation payload run src/scripts/charnock-import.ts"
   },
   "engines": {
     "node": ">=20.9.0 <25"

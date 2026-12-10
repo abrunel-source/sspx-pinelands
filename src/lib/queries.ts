@@ -49,7 +49,8 @@ export const getNextEvent = cache(async (): Promise<Event | null> => {
   return docs[0] ?? null
 })
 
-export const getPosts = cache(async ({ limit = 12, page = 1 }: { limit?: number; page?: number } = {}) => {
+export const getPosts = cache(
+  async ({ limit = 12, page = 1, category }: { limit?: number; page?: number; category?: Post['category'] } = {}) => {
   const payload = await getPayloadClient()
   return payload.find({
     collection: 'posts',
@@ -57,7 +58,9 @@ export const getPosts = cache(async ({ limit = 12, page = 1 }: { limit?: number;
     limit,
     page,
     sort: '-publishedAt',
-    where: { _status: { equals: 'published' } },
+    where: category
+      ? { and: [{ _status: { equals: 'published' } }, { category: { equals: category } }] }
+      : { _status: { equals: 'published' } },
     select: {
       title: true,
       slug: true,
@@ -68,7 +71,8 @@ export const getPosts = cache(async ({ limit = 12, page = 1 }: { limit?: number;
       coverImage: true,
     },
   })
-})
+  },
+)
 
 export const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
   const payload = await getPayloadClient()
