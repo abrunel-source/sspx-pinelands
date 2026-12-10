@@ -4,8 +4,9 @@
  * Pure text handling, no database: the email body is plain text with *asterisk*
  * emphasis, hard-wrapped lines and Substack tracking links. Each "(1) ... (2) ..."
  * part becomes one post in the Liturgical Year category. The words are kept as
- * sent; only the line wrapping, the tracking links and the image links (the
- * email carries no images) are removed.
+ * sent; only the line wrapping, the tracking links and the image links are removed.
+ * The email carries no pictures: they come from the public Substack post
+ * (see substack.ts) and are placed by charnock-images.ts.
  */
 import { slugify } from './format'
 
@@ -14,11 +15,28 @@ export const CHARNOCK_CATEGORY = 'liturgical-year' as const
 
 export type CharnockEmail = { subject?: string; body: string; date?: string }
 
+/** A picture of a post. The first one is the cover; the others replace their caption paragraph. */
+export type CharnockImage = {
+  /** File name in the media library. */
+  name: string
+  alt: string
+  caption: string
+  /** Where to fetch it (importer) or ... */
+  url?: string
+  /** ... the file in the repository (content already committed). */
+  file?: string
+}
+
 export type CharnockPost = {
   title: string
   slug: string
   html: string
   excerpt: string
+  /** Search and share title, at most 60 characters with the site name. */
+  metaTitle?: string
+  /** Search and share description, 120 to 160 characters. */
+  metaDescription?: string
+  images?: CharnockImage[]
   /** ISO timestamp, midday in Cape Town on the day of the email. */
   publishedAt: string
   author: string
@@ -165,7 +183,46 @@ const feastOf = (subject: string) => {
   return m?.[1] ?? subject.replace(/\s+-\s+\(1\).*$/, '').replace(/^\s*\d{1,2}\s+\w+:\s*/, '').trim()
 }
 
-export function parseCharnockEmail(email: CharnockEmail): CharnockPost[] {
+const SITE_SUFFIX = ' · SSPX Cape Town'
+
+/** "He Lived to See the Triumph of the Cross · SSPX Cape Town": 60 characters at most. */
+export function metaTitleOf(title: string): string {
+  const short = title.replace(/^.*?\swrites:\s*/i, '').replace(/:\s*from\s.*$/i, '').trim()
+  const max = 60 - SITE_SUFFIX.length
+  if (short.length <= max) return short + SITE_SUFFIX
+  const cut = short.slice(0, max - 1)
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.-]+$/, '')}…${SITE_SUFFIX}`
+}
+
+/** 120 to 160 characters from the excerpt: cut at a word when long, a closing line added when short. */
+export function metaDescriptionOf(excerpt: string): string {
+  let text = excerpt.replace(/\s+/g, ' ').trim()
+  if (text.length > 160) {
+    const cut = text.slice(0, 159)
+    text = `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.-]+$/, '')}…`
+  }
+  if (text.length < 120) text = `${text} From Fr. Gregory Charnock's daily notes.`
+  return text.length > 160 ? text.slice(0, 159).replace(/\s+\S*$/, '') + '…' : text
+}
+
+const normal = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
+
+/**
+ * Pictures of the public Substack post. The email keeps each caption (cut short,
+ * without the photo credit) but not the picture; `placeImages` puts each picture
+ * where the email's caption paragraph is.
+ */
+export type SubstackPicture = { url: string; alt: string; caption: string }
+export function toCharnockImages(pictures: SubstackPicture[]): CharnockImage[] {
+  return pictures.map((p, i) => ({
+    name: `${new URL(p.url).pathname.split('/').pop() || `image-${i + 1}`}`,
+    alt: p.alt,
+    caption: p.caption,
+    url: p.url,
+  }))
+}
+
+export function parseCharnockEmail(email: CharnockEmail, pictures: SubstackPicture[] = []): CharnockPost[] {
   const body = email.body.replace(/\r/g, '')
   const when = email.date ?? new Date().toISOString()
   const day = isoDay(when)
@@ -194,6 +251,19 @@ export function parseCharnockEmail(email: CharnockEmail): CharnockPost[] {
     }
 
     const html = `${bodyToHtml(text)}\n${sourceLine}`
-    return { title, slug: slugify(title), html, excerpt: excerptOf(html), publishedAt, author: CHARNOCK_AUTHOR, category: CHARNOCK_CATEGORY }
+    const excerpt = excerptOf(html)
+    return {
+      title,
+      slug: slugify(title),
+      html,
+      excerpt,
+      metaTitle: metaTitleOf(title),
+      metaDescription: metaDescriptionOf(excerpt),
+      // The Substack post is the "... writes" piece; the other parts are the priest's own text.
+      images: /writes$/i.test(label) ? toCharnockImages(pictures) : [],
+      publishedAt,
+      author: CHARNOCK_AUTHOR,
+      category: CHARNOCK_CATEGORY,
+    }
   })
 }

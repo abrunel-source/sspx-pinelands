@@ -94,6 +94,7 @@ export default async function PostPage({ params }: Props) {
             {cover && (
               <figure className="article-cover" style={{ width: coverWidth(cover) }}>
                 <MediaImage media={cover} sizes="(max-width: 760px) 100vw, 720px" priority />
+                {cover.caption && <figcaption>{cover.caption}</figcaption>}
               </figure>
             )}
             <div className="prose">
