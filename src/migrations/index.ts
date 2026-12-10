@@ -22,6 +22,7 @@ import * as migration_20261210_083127_payfast_donations from './20261210_083127_
 import * as migration_20261210_085551_payfast_golive from './20261210_085551_payfast_golive';
 import * as migration_20261210_120000_liturgical_year_category from './20261210_120000_liturgical_year_category';
 import * as migration_20261210_120100_charnock_posts_10_december from './20261210_120100_charnock_posts_10_december';
+import * as migration_20261210_220500_remove_charnock_material from './20261210_220500_remove_charnock_material';
 
 export const migrations = [
   {
@@ -143,5 +144,10 @@ export const migrations = [
     up: migration_20261210_120100_charnock_posts_10_december.up,
     down: migration_20261210_120100_charnock_posts_10_december.down,
     name: '20261210_120100_charnock_posts_10_december',
+  },
+  {
+    up: migration_20261210_220500_remove_charnock_material.up,
+    down: migration_20261210_220500_remove_charnock_material.down,
+    name: '20261210_220500_remove_charnock_material',
   },
 ];

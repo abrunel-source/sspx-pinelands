@@ -3,6 +3,7 @@ import { cache } from 'react'
 
 import type { AnnouncementBanner, Event, Feast, HomePage, MassSchedule, Post, SiteSetting } from '@/payload-types'
 
+import { CATEGORY_LABELS } from './format'
 import { getPayloadClient } from './payload'
 
 // All reads go through the server-side Local API. Drafts are only returned
@@ -74,7 +75,24 @@ export const getPosts = cache(
   },
 )
 
-export const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
+/** Categories that are only offered while they have published posts. */
+const HIDDEN_WHEN_EMPTY = ['liturgical-year'] as const
+
+/** The categories to list in the news navigation: all, minus the empty hidden-when-empty ones. */
+export const getNavCategories = cache(async (): Promise<string[]> => {
+  const payload = await getPayloadClient()
+  const hidden: string[] = []
+  for (const category of HIDDEN_WHEN_EMPTY) {
+    const { totalDocs } = await payload.count({
+      collection: 'posts',
+      where: { and: [{ _status: { equals: 'published' } }, { category: { equals: category } }] },
+    })
+    if (totalDocs === 0) hidden.push(category)
+  }
+  return Object.keys(CATEGORY_LABELS).filter((c) => !hidden.includes(c))
+})
+
+export const getPostBySlug =cache(async (slug: string): Promise<Post | null> => {
   const payload = await getPayloadClient()
   const draft = await isDraft()
   const { docs } = await payload.find({

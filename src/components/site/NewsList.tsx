@@ -7,7 +7,7 @@ import type { Post } from '@/payload-types'
 type Item = Pick<Post, 'id' | 'title' | 'slug' | 'excerpt' | 'publishedAt' | 'category' | 'coverImage'>
 
 /** "All" and one link per category, the current one marked. */
-export function CategoryNav({ current }: { current?: string }) {
+export function CategoryNav({ current, categories }: { current?: string; categories: string[] }) {
   return (
     <nav className="category-nav" aria-label="News categories">
       <ul>
@@ -16,10 +16,10 @@ export function CategoryNav({ current }: { current?: string }) {
             All
           </Link>
         </li>
-        {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+        {categories.map((value) => (
           <li key={value}>
             <Link href={`/news/category/${value}`} aria-current={current === value ? 'page' : undefined}>
-              {label}
+              {CATEGORY_LABELS[value]}
             </Link>
           </li>
         ))}
