@@ -44,6 +44,15 @@ export const SiteSettings: GlobalConfig = {
                   'Contact messages, mailing-list sign-ups and school registrations are emailed here. They are also kept under Form submissions.',
               },
             },
+            {
+              name: 'donationsRecipient',
+              label: 'Send donation alerts to',
+              type: 'email',
+              admin: {
+                description:
+                  'New gifts, cancelled monthly gifts and failed monthly payments are emailed here. Leave empty to use the address above.',
+              },
+            },
           ],
         },
         {

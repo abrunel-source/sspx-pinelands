@@ -213,9 +213,63 @@ export const HomePage: GlobalConfig = {
               name: 'buttonUrl',
               label: 'Donation link',
               type: 'text',
-              admin: { description: 'Leave empty until online giving is set up.' },
+              admin: {
+                description:
+                  'Only used while PayFast is not connected. Once the PayFast details are set on the server, the button opens the giving window below instead.',
+              },
             },
             { name: 'buttonLabel', type: 'text', defaultValue: 'Give online' },
+            {
+              type: 'collapsible',
+              label: 'Giving window (PayFast)',
+              admin: { initCollapsed: true },
+              fields: [
+                {
+                  name: 'amounts',
+                  label: 'Suggested amounts (R)',
+                  type: 'array',
+                  minRows: 1,
+                  maxRows: 6,
+                  defaultValue: [{ value: 100 }, { value: 250 }, { value: 500 }, { value: 1000 }],
+                  admin: { description: 'The buttons people choose from. They can always type another amount.' },
+                  fields: [{ name: 'value', label: 'Amount (R)', type: 'number', required: true, min: 10 }],
+                },
+                {
+                  name: 'defaultAmount',
+                  label: 'Pre-selected amount (R)',
+                  type: 'number',
+                  defaultValue: 250,
+                  admin: { description: 'Must be one of the suggested amounts. Leave empty to pre-select none.' },
+                },
+                {
+                  name: 'allowMonthly',
+                  label: 'Offer monthly giving (no longer used)',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  admin: { hidden: true, description: 'Giving is monthly only; this setting is ignored.' },
+                },
+                {
+                  name: 'monthlyFirst',
+                  label: 'Show “Monthly” selected first (no longer used)',
+                  type: 'checkbox',
+                  defaultValue: false,
+                  admin: { hidden: true },
+                },
+                {
+                  name: 'dialogIntro',
+                  label: 'Window introduction',
+                  type: 'textarea',
+                  defaultValue: 'Choose an amount. Payment is made securely through PayFast.',
+                },
+                {
+                  name: 'thankYou',
+                  label: 'Thank-you message',
+                  type: 'textarea',
+                  defaultValue:
+                    'Thank you for your generosity. May God reward you. PayFast will email you a receipt.',
+                },
+              ],
+            },
             {
               name: 'bankDetails',
               type: 'textarea',

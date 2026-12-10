@@ -18,6 +18,8 @@ import * as migration_20261119_090000_notices_retreat from './20261119_090000_no
 import * as migration_20261128_150000_notices_4_9_december from './20261128_150000_notices_4_9_december';
 import * as migration_20261205_090000_notices_update_5_december from './20261205_090000_notices_update_5_december';
 import * as migration_20261205_120000_contact_and_retreat_line from './20261205_120000_contact_and_retreat_line';
+import * as migration_20261210_083127_payfast_donations from './20261210_083127_payfast_donations';
+import * as migration_20261210_085551_payfast_golive from './20261210_085551_payfast_golive';
 
 export const migrations = [
   {
@@ -119,5 +121,15 @@ export const migrations = [
     up: migration_20261205_120000_contact_and_retreat_line.up,
     down: migration_20261205_120000_contact_and_retreat_line.down,
     name: '20261205_120000_contact_and_retreat_line',
+  },
+  {
+    up: migration_20261210_083127_payfast_donations.up,
+    down: migration_20261210_083127_payfast_donations.down,
+    name: '20261210_083127_payfast_donations',
+  },
+  {
+    up: migration_20261210_085551_payfast_golive.up,
+    down: migration_20261210_085551_payfast_golive.down,
+    name: '20261210_085551_payfast_golive'
   },
 ];

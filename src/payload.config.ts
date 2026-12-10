@@ -9,6 +9,7 @@ import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
+import { Donations } from './collections/Donations'
 import { Events } from './collections/Events'
 import { Feasts } from './collections/Feasts'
 import { FormSubmissions } from './collections/FormSubmissions'
@@ -54,7 +55,7 @@ export default buildConfig({
       ],
     },
   },
-  collections: [Posts, Events, Feasts, Media, FormSubmissions, Users, Roles],
+  collections: [Posts, Events, Feasts, Media, FormSubmissions, Donations, Users, Roles],
   globals: [HomePage, MassSchedule, AnnouncementBanner, SiteSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

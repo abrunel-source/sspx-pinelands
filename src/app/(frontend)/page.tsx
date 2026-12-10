@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { AnnouncementBanner } from '@/components/site/AnnouncementBanner'
+import { DonateDialog } from '@/components/site/DonateDialog'
 import { ContactForm, EmailSignupForm } from '@/components/site/Forms'
 import { MediaImage } from '@/components/site/MediaImage'
 import { Divider, Hearts, RoseWindow } from '@/components/site/Ornament'
@@ -16,6 +17,7 @@ import {
   getSiteSettings,
   getUpcomingFeasts,
 } from '@/lib/queries'
+import { payfastEnabled, payfastMode } from '@/lib/payfast'
 import { getServerSideURL } from '@/lib/url'
 
 export const revalidate = 3600
@@ -481,7 +483,20 @@ export default async function HomePage() {
           <h2 id="give-heading">{give.heading}</h2>
           <Divider light />
           {give.text && <p>{give.text}</p>}
-          {give.buttonUrl ? (
+          {payfastEnabled() ? (
+            <>
+            {/* Anchor for /#donate links, which also open the giving window. */}
+            <span id="donate" />
+            <DonateDialog
+              buttonLabel={give.buttonLabel || 'Give online'}
+              amounts={(give.amounts ?? []).map((a) => a.value).filter((v) => v > 0)}
+              defaultAmount={give.defaultAmount}
+              intro={give.dialogIntro}
+              thankYou={give.thankYou}
+              sandbox={payfastMode() === 'sandbox'}
+            />
+            </>
+          ) : give.buttonUrl ? (
             <a href={give.buttonUrl} className="btn btn-gold">{give.buttonLabel || 'Give online'}</a>
           ) : (
             <span className="status">{give.comingSoonText || 'Online giving coming soon'}</span>

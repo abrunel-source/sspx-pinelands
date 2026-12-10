@@ -15,6 +15,7 @@ Website and content management system for the **Chapel of Our Lady of the Blesse
 | **Content › News & articles** | News posts with rich text, cover image, author, category and SEO fields. Old WordPress links redirect here. |
 | **Content › Events** | The next upcoming event appears in the Community section. Otherwise it reads "Coming soon". |
 | **Content › Media library** | Photos, with focal point and required alt text. |
+| **Inbox › Donations** | Every gift made with the Give button, confirmed by PayFast. Giving is monthly only; each monthly payment is listed. |
 | **Inbox › Form submissions** | Every contact message, mailing-list sign-up and school registration, with a status and internal notes. Messages the spam filter caught are marked **Spam** and are not emailed. |
 | **Settings › Site settings** | Phone, email, address, map, YouTube and podcast links, and **the address website forms are emailed to** (default `capetown@sspx.org.za`). |
 | **Admin › Users / Roles** | Who can sign in, and what each person can see and change. |
@@ -66,6 +67,56 @@ The website forms have no puzzle for visitors to solve. Instead, every message h
 
 Bots that fail the ticket or hidden-field checks are shown the normal thank-you message, so they cannot tell what stopped them. The limits are at the top of `src/app/(frontend)/actions.ts`.
 
+## Online giving (PayFast)
+
+The **Give** button opens a giving window on the site: monthly giving only (there is no once-off option), suggested amounts (set in **Home page › Give › Giving window**) or any other amount, then name and email. Payment happens in PayFast's own secure window on top of the page (PayFast Onsite), or on PayFast's payment page if that window is unavailable. Every gift is a monthly PayFast subscription (card only). The server refuses any other frequency. The window shows "Secured by PayFast" and a short privacy notice, and a "Test mode" notice while the sandbox is in use.
+
+**Switching it on.** Online giving turns itself on once `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY` and `PAYFAST_PASSPHRASE` are all set (and the site is redeployed). Until then the button behaves as before (the admin's "Donation link", or "Online giving coming soon") and nothing else on the site changes.
+
+| Variable | Sandbox test | Live |
+| --- | --- | --- |
+| `PAYFAST_MODE` | `sandbox` | `live` |
+| `PAYFAST_MERCHANT_ID` | `10063474` (the chapel's sandbox account) | the live merchant ID |
+| `PAYFAST_MERCHANT_KEY` | sandbox dashboard › Settings › Developer settings | live dashboard, same page |
+| `PAYFAST_PASSPHRASE` | sandbox dashboard › Settings › **Salt passphrase** | live dashboard, same page (required: monthly gifts are subscriptions) |
+| `NEXT_PUBLIC_SERVER_URL` | `https://fsspx.co.za` (already set) | `https://fsspx.co.za` |
+| `DONATIONS_ALERT_EMAIL` (optional) | who gets alerts if **Site settings › Send donation alerts to** is empty | same |
+
+Set them in the Vercel **Production** environment only. Giving is deliberately switched off on Preview deployments: previews sit behind Vercel's login, which blocks PayFast's notifications, and the return, cancel and notify addresses always point at the production domain. The site also refuses to start a gift if `NEXT_PUBLIC_SERVER_URL` is not an https address or is a `*.vercel.app` host.
+
+### Go-live checklist (in order)
+
+1. **Merge** this change (the database migrations run on the next deploy; they only add things).
+2. **Verify the Resend sending domain** (e.g. `fsspx.co.za`) so thank-you and alert emails arrive. Check that `NEXT_PUBLIC_SERVER_URL` is `https://fsspx.co.za` in Production.
+3. **Choose the alert address**: Site settings › Contact › *Send donation alerts to* (empty = the forms address).
+4. **Sandbox end-to-end test**, before the live switch. In the PayFast **sandbox** account turn on **Recurring Billing** and set a **Salt passphrase** (Settings). In Vercel Production set `PAYFAST_MODE=sandbox`, `PAYFAST_MERCHANT_ID=10063474`, `PAYFAST_MERCHANT_KEY` and `PAYFAST_PASSPHRASE` (the sandbox values), then redeploy. The giving window shows "Test mode: no real money is taken". Make one monthly test gift (sandbox card or wallet from the PayFast sandbox docs). Check both appear in **Inbox › Donations** (marked *Sandbox*, the monthly one with its subscription token) and in the sandbox dashboard, that the giver's thank-you email and the chapel alert arrive, then cancel the test subscription in the sandbox dashboard and check it shows as *Monthly: cancelled* here with a cancellation alert. Test gifts can be deleted afterwards.
+5. **Live account**: get the live PayFast account approved, enable **Recurring Billing** and set the Salt passphrase.
+6. **Switch to live**: in Vercel Production replace the three values with the live ones, set `PAYFAST_MODE=live`, redeploy, and make one small real gift to confirm.
+7. **Decide** whether 18A tax certificates are wanted (not built: the thank-you email says it is not a tax certificate), and have the chapel sign off the short privacy line shown in the giving window.
+
+### How it works
+
+**What happens after a payment.** PayFast calls `/payfast/notify` for every payment, every later monthly payment, failures and cancellations. The site checks the signature, the merchant ID, asks PayFast to confirm the notification, and only then records it, inside a database transaction that locks that gift so a repeated or simultaneous notification is recorded once (PayFast payment IDs are also unique in the database). It answers PayFast straight away and sends the emails afterwards:
+
+- the **giver** gets a thank-you email on their first payment (with how to change the card or cancel a monthly gift; PayFast also sends its own receipt, and ours says it is not a tax certificate);
+- the **chapel alert address** gets an email for each new gift, each cancelled monthly gift and each failed payment.
+
+Amounts that differ from the gift, or notifications from an unlisted address, are marked *Needs checking*. A failed monthly payment shows as *Monthly: last payment failed* and recovers on the next good payment; failed, pending and cancelled notifications are listed under **Payment events**.
+
+**Givers changing or cancelling a monthly gift.** The giver's thank-you email links to PayFast's own "update card details" page for their subscription, and PayFast's emails carry their own manage link. Givers can also write to the chapel, who cancel it in the PayFast dashboard and the cancellation is recorded here automatically.
+
+**For the treasurer.** **Inbox › Donations** lists date, name, email, frequency, amount, total received, status, test or live and reference, with search and filters. Above the list, **Download CSV** exports a date range (live gifts by default) for people whose role includes *See* on Donations. Anyone signed out, or without that permission, is refused.
+
+**Safeguards.** The server re-checks every amount (R10 to R100 000, at most two decimals), frequency, name and email; at most 8 giving windows per visitor in 10 minutes; a hidden field and a signed page ticket stop bots.
+
+### Tests
+
+```bash
+npm run typecheck
+npm run test:unit    # validation, signatures, URLs, emails, CSV (no database needed)
+npm run test:itn     # payment notifications against a migrated Postgres in DATABASE_URL (PayFast's confirm call is stubbed)
+```
+
 ## Automatic updates
 
 Two scheduled tasks keep the home page current without anyone editing it (schedules in `vercel.json`, in UTC):
@@ -97,7 +148,7 @@ Without `RESEND_API_KEY`, emails (form notifications, password resets) are print
 
 1. Create a Postgres database (for example Neon, from the Vercel Marketplace) and a **Vercel Blob** store, and connect both to the project.
 2. In Resend, verify the sending domain (e.g. `fsspx.co.za`) and create an API key.
-3. Set the environment variables from `.env.example` in Vercel: `DATABASE_URL`, `PAYLOAD_SECRET`, `PREVIEW_SECRET`, `NEXT_PUBLIC_SERVER_URL=https://fsspx.co.za`, `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `BLOB_READ_WRITE_TOKEN`.
+3. Set the environment variables from `.env.example` in Vercel: `DATABASE_URL`, `PAYLOAD_SECRET`, `PREVIEW_SECRET`, `NEXT_PUBLIC_SERVER_URL=https://fsspx.co.za`, `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `BLOB_READ_WRITE_TOKEN`, and the PayFast values when online giving is ready (see above).
 4. Deploy. `vercel.json` runs `npm run ci`, which applies database migrations, loads the starting content if the media library is still empty (photos, home page, Mass times, the migrated post, starter roles), then builds. Content is only loaded on a database without photos, so later edits and deletions are never undone by a deploy. Without a Blob store connected, the text content loads and the photos follow on the first deploy after you connect one.
 5. Open `/admin` and create the first account; it becomes a super admin.
 
@@ -118,9 +169,10 @@ To make a new collection or global permissionable, add it to `src/access/resourc
 ```
 src/
   access/          role-based permissions (resources list + access helpers)
-  collections/     Posts, Events, Media, FormSubmissions, Users, Roles
+  collections/     Posts, Events, Media, FormSubmissions, Donations, Users, Roles
   globals/         HomePage, MassSchedule, SiteSettings
-  app/(frontend)/  the public website, form server action, preview routes
+  app/(frontend)/  the public website, form and giving server actions, preview routes
+  app/payfast/     PayFast payment notifications (ITN)
   app/(payload)/   the admin panel and REST/GraphQL API (generated by Payload)
   components/      site components and admin branding
   migrations/      database migrations

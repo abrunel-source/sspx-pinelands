@@ -55,6 +55,13 @@ export const RESOURCES = [
     actions: ['read', 'update', 'delete'],
   },
   {
+    slug: 'donations',
+    label: 'Donations',
+    kind: 'collection',
+    description: 'Gifts made with the Give button, as confirmed by PayFast, with the giver’s name and email.',
+    actions: ['read', 'update', 'delete'],
+  },
+  {
     slug: 'home-page',
     label: 'Home page',
     kind: 'global',

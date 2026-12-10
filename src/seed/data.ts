@@ -39,6 +39,7 @@ export const roles: Omit<Role, 'id' | 'createdAt' | 'updatedAt'>[] = [
       feasts: { read: true, create: true, update: true, delete: true },
       media: { read: true, create: true, update: true, delete: true },
       formSubmissions: { read: true, update: true, delete: true },
+      donations: { read: true, update: true },
       homePage: { read: true, update: true, publish: true },
       massSchedule: { read: true, update: true, publish: true },
       siteSettings: { read: true, update: true },
