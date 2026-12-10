@@ -72,6 +72,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   reading: 'Reading',
   sermon: 'Sermon',
   'parish-life': 'Parish life',
+  'liturgical-year': 'The Liturgical Year',
 }
 
 export const slugify = (text: string) =>

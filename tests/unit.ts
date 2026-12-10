@@ -180,4 +180,69 @@ await check('CSV quoting and formula defusing', () => {
   assert.ok(lines[1].endsWith('11 12'))
 })
 
+// ---- Fr Charnock's daily notes ----------------------------------------------------
+const { parseCharnockEmail } = await import('../src/lib/charnock')
+const notes = {
+  subject: '10 December: St. Melchiades, Pope and Martyr - (1) From Dom Guéranger\'s The Liturgical Year (2) Chris Jackson writes.',
+  date: '2026-12-10T18:09:16Z',
+  body: [
+    "(1) From Dom Guéranger's The Liturgical Year -",
+    '',
+    'The Church makes a commemoration, on this same day within the octave, of',
+    'the holy Pope Melchiades. This illustrious Pontiff, whom St. Augustine',
+    'calls the true child of peace.',
+    '',
+    '*Prayer*',
+    'Infirmitatem nostram respice. Amen.',
+    '(2) Chris Jackson writes -',
+    'He Lived to See the Triumph of the Cross',
+    '<https://substack.com/app-link/post?x=1>',
+    'After the Roman persecutions, an African pope witnessed a victory.',
+    '',
+    '',
+    '<https://substack.com/redirect/abc>',
+    'Pope',
+    'St. Melchiades, illustration from a book of 1911. The African pontiff',
+    'governed the Church.',
+    '',
+    'In his *Ecclesiastical History*, Eusebius preserves a letter.',
+    '',
+    '*Sources*',
+    '',
+    '   -',
+    '',
+    '   Eusebius, *Ecclesiastical',
+    '   History <https://substack.com/redirect/def>*,',
+    '   Book X',
+    '   <https://substack.com/redirect/def>',
+    '   .',
+  ].join('\r\n'),
+}
+await check('Charnock email: one post per part, in The Liturgical Year', () => {
+  const posts = parseCharnockEmail(notes)
+  assert.equal(posts.length, 2)
+  assert.equal(posts[0].title, "St. Melchiades, Pope and Martyr: from Dom Guéranger's The Liturgical Year")
+  assert.equal(posts[1].title, 'Chris Jackson writes: He Lived to See the Triumph of the Cross')
+  for (const p of posts) {
+    assert.equal(p.category, 'liturgical-year')
+    assert.equal(p.author, 'Fr. Gregory Charnock')
+    assert.equal(p.publishedAt.slice(0, 10), '2026-12-10')
+    assert.ok(p.html.endsWith("<em>From Fr. Gregory Charnock's daily notes, 10 December 2026.</em></p>"))
+  }
+})
+await check('Charnock email: lines unwrapped, headings bold, links and image words removed', () => {
+  const [a, b] = parseCharnockEmail(notes)
+  assert.ok(a.html.includes('<p>The Church makes a commemoration, on this same day within the octave, of the holy Pope Melchiades.'))
+  assert.ok(a.html.includes('<h2>Prayer</h2>'))
+  assert.ok(!/https?:|substack|<p>Pope<\/p>/.test(a.html + b.html))
+  assert.ok(b.html.includes('<p><em>St. Melchiades, illustration from a book of 1911. The African pontiff governed the Church.</em></p>'))
+  assert.ok(b.html.includes('In his <em>Ecclesiastical History</em>, Eusebius preserves a letter.'))
+  assert.ok(b.html.includes('<li>Eusebius, <em>Ecclesiastical History</em>, Book X.</li>'))
+  assert.ok(a.excerpt.startsWith('The Church makes a commemoration') && !a.excerpt.includes('<'))
+  assert.equal(a.slug, 'st-melchiades-pope-and-martyr-from-dom-gueranger-s-the-liturgical-year')
+})
+await check('Charnock email: a message that is not the daily notes is refused', () => {
+  assert.throws(() => parseCharnockEmail({ subject: 'Hello', body: 'No parts here.' }), /daily notes/)
+})
+
 finish()

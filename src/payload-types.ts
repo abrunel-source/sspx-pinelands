@@ -184,7 +184,7 @@ export interface Post {
    * Filled in automatically when first published.
    */
   publishedAt?: string | null;
-  category?: ('announcement' | 'reading' | 'sermon' | 'parish-life') | null;
+  category?: ('announcement' | 'reading' | 'sermon' | 'parish-life' | 'liturgical-year') | null;
   /**
    * Shown as the byline, e.g. "Archbishop Marcel Lefebvre".
    */

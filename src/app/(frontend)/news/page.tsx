@@ -1,9 +1,7 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 
-import { MediaImage } from '@/components/site/MediaImage'
+import { CategoryNav, NewsList } from '@/components/site/NewsList'
 import { Divider } from '@/components/site/Ornament'
-import { CATEGORY_LABELS, formatDate } from '@/lib/format'
 import { getPosts } from '@/lib/queries'
 
 export const revalidate = 3600
@@ -28,33 +26,11 @@ export default async function NewsIndex() {
         </div>
       </div>
       <div className="container section">
+        <CategoryNav />
         {posts.docs.length === 0 ? (
           <p className="lede">No news has been published yet.</p>
         ) : (
-          <ul className="news-list">
-            {posts.docs.map((post) => (
-              <li key={post.id}>
-                <article className="news-feature">
-                  {post.coverImage && typeof post.coverImage === 'object' && (
-                    <MediaImage media={post.coverImage} sizes="(max-width: 560px) 100vw, 220px" alt="" />
-                  )}
-                  <div className="body">
-                    <span className="news-meta">
-                      {formatDate(post.publishedAt)}
-                      {post.category ? ` · ${CATEGORY_LABELS[post.category]}` : ''}
-                    </span>
-                    <h2 className="news-title">
-                      <Link href={`/news/${post.slug}`}>{post.title}</Link>
-                    </h2>
-                    {post.excerpt && <p>{post.excerpt}</p>}
-                    <Link href={`/news/${post.slug}`} className="text-link">
-                      Read the article<span className="visually-hidden">: {post.title}</span>
-                    </Link>
-                  </div>
-                </article>
-              </li>
-            ))}
-          </ul>
+          <NewsList posts={posts.docs} />
         )}
       </div>
     </>
