@@ -90,8 +90,17 @@ await check('parseNotification tolerates malformed escapes and = in values', () 
 })
 
 // ---- return/notify URLs (item 5) ----------------------------------------------
-await check('site URL is the https production domain', () => {
-  assert.equal(pf.payfastSiteURL('live'), 'https://fsspx.co.za')
+await check('site URL is the canonical https www production domain', () => {
+  assert.equal(pf.payfastSiteURL('live'), 'https://www.fsspx.co.za')
+  // apex setting, www setting and a trailing slash all give the same canonical origin
+  process.env.NEXT_PUBLIC_SERVER_URL = 'https://www.fsspx.co.za/'
+  assert.equal(pf.payfastSiteURL('live'), 'https://www.fsspx.co.za')
+  process.env.NEXT_PUBLIC_SERVER_URL = 'https://fsspx.co.za/'
+})
+await check('notify_url is exactly the canonical www address in production', () => {
+  const site = pf.payfastSiteURL('live')
+  assert.equal(`${site}/payfast/notify`, 'https://www.fsspx.co.za/payfast/notify')
+  assert.equal(pf.PAYFAST_CANONICAL_ORIGIN, 'https://www.fsspx.co.za')
 })
 await check('site URL refuses vercel preview hosts and http (live)', () => {
   process.env.NEXT_PUBLIC_SERVER_URL = 'https://sspx-pinelands-git-x.vercel.app'
