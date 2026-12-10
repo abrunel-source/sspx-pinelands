@@ -46,6 +46,10 @@ export const payfastEnabled = () => {
   return Boolean(merchantId && merchantKey && passphrase)
 }
 
+const PAYFAST_APEX_HOST = 'fsspx.co.za'
+/** The one origin PayFast is given for production return, cancel and notify URLs. */
+export const PAYFAST_CANONICAL_ORIGIN = 'https://www.fsspx.co.za'
+
 /**
  * The address PayFast is given for return, cancel and notify URLs: the production
  * domain from NEXT_PUBLIC_SERVER_URL. Null (so giving refuses to start) when it is
@@ -56,7 +60,11 @@ export const payfastSiteURL = (mode: PayfastMode = payfastMode()): string | null
   try {
     const url = new URL(base)
     if (url.hostname.endsWith('.vercel.app')) return null
-    if (url.protocol === 'https:') return url.origin
+    // The apex 308-redirects to www and PayFast does not follow redirects, so its
+    // notifications to the apex are lost. Always hand PayFast the canonical www host.
+    if (url.protocol === 'https:') {
+      return url.hostname === PAYFAST_APEX_HOST ? PAYFAST_CANONICAL_ORIGIN : url.origin
+    }
     const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
     return url.protocol === 'http:' && local && mode === 'sandbox' ? url.origin : null
   } catch {
