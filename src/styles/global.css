@@ -1440,6 +1440,171 @@ button:disabled {
   white-space: pre-line;
 }
 
+/* Giving window (PayFast) */
+.donate {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+}
+.donate::backdrop {
+  background: rgba(19, 18, 24, 0.6);
+}
+.donate form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.donate h2 {
+  margin: 0;
+  padding-right: 32px;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 34px;
+  line-height: 1.1;
+}
+/* The window sits inside the dark Give section: reset what it inherits from there. */
+.donate p {
+  max-width: none;
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+}
+.donate p.donate-intro,
+.donate p.donate-note {
+  color: var(--muted);
+  font-size: 16px;
+}
+.donate p.donate-note {
+  font-size: 15px;
+}
+.donate p.form-status {
+  color: #1f5a37;
+  font-size: 16px;
+}
+.donate p.form-status.is-error {
+  color: #a1172b;
+}
+.donate p.donate-test {
+  align-self: flex-start;
+  padding: 4px 10px;
+  background: var(--gold-pale);
+  border: 1px solid var(--gold-light);
+  font-size: 15px;
+  font-weight: 600;
+}
+.donate-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+.donate-close:hover {
+  color: var(--ink);
+}
+.donate fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.donate legend {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.donate-frequency,
+.donate-chips {
+  display: grid;
+  gap: 8px;
+}
+.donate-frequency {
+  grid-template-columns: 1fr 1fr;
+}
+.donate-chips {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.donate-frequency label,
+.donate-chips label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-weight: 600;
+  cursor: pointer;
+}
+.donate-frequency label {
+  font-family: var(--caps);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.donate-frequency input,
+.donate-chips input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.donate-frequency label.is-selected,
+.donate-chips label.is-selected {
+  border-color: var(--wine);
+  background: var(--wine);
+  color: var(--white);
+}
+.donate-frequency label:has(input:focus-visible),
+.donate-chips label:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.donate-other {
+  position: relative;
+  margin-top: 10px;
+}
+.donate-other span {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 600;
+}
+.donate-other .input {
+  padding-left: 32px;
+}
+.donate-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px;
+}
+.donate-submit {
+  width: 100%;
+}
+.donate-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+@media (max-width: 640px) {
+  .donate {
+    padding: 28px 20px;
+  }
+}
+
 /* Contact */
 .contact-grid {
   display: flex;

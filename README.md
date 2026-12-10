@@ -15,6 +15,7 @@ Website and content management system for the **Chapel of Our Lady of the Blesse
 | **Content › News & articles** | News posts with rich text, cover image, author, category and SEO fields. Old WordPress links redirect here. |
 | **Content › Events** | The next upcoming event appears in the Community section. Otherwise it reads "Coming soon". |
 | **Content › Media library** | Photos, with focal point and required alt text. |
+| **Inbox › Donations** | Every gift made with the Give button, confirmed by PayFast: once-off and monthly, with each monthly payment listed. |
 | **Inbox › Form submissions** | Every contact message, mailing-list sign-up and school registration, with a status and internal notes. Messages the spam filter caught are marked **Spam** and are not emailed. |
 | **Settings › Site settings** | Phone, email, address, map, YouTube and podcast links, and **the address website forms are emailed to** (default `capetown@sspx.org.za`). |
 | **Admin › Users / Roles** | Who can sign in, and what each person can see and change. |
@@ -66,6 +67,24 @@ The website forms have no puzzle for visitors to solve. Instead, every message h
 
 Bots that fail the ticket or hidden-field checks are shown the normal thank-you message, so they cannot tell what stopped them. The limits are at the top of `src/app/(frontend)/actions.ts`.
 
+## Online giving (PayFast)
+
+The **Give** button opens a giving window on the site: a choice of **Give once** or **Give monthly**, suggested amounts (set in **Home page › Give › Giving window**) or any other amount, then name and email. Payment happens in PayFast's own secure window on top of the page (PayFast Onsite), or on PayFast's payment page if that window is unavailable. Card, instant EFT, SnapScan and the other PayFast methods work for single gifts. Monthly gifts are PayFast subscriptions and are card only.
+
+**Switching it on.** Set these in Vercel, then redeploy:
+
+| Variable | Where to find it |
+| --- | --- |
+| `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY` | PayFast dashboard › Settings › Developer settings |
+| `PAYFAST_PASSPHRASE` | Same page, **Salt Passphrase**. Choose one if it is empty. Required for monthly gifts. |
+| `PAYFAST_MODE` | `live` for real payments. Anything else, or unset, uses the sandbox. |
+
+Until all three secrets are set, the button behaves as before (the admin's "Donation link", or "Online giving coming soon"). In the PayFast account, also switch on **Recurring Billing** (for monthly gifts) and check that Onsite payments are allowed.
+
+**Testing first.** Create a free sandbox account at [sandbox.payfast.co.za](https://sandbox.payfast.co.za) (any email) and set a Salt Passphrase under Settings. Put its merchant ID, key and passphrase in Vercel's **Production** environment with `PAYFAST_MODE=sandbox`, and redeploy. The giving window then shows "Test mode: no real money is taken"; make a single and a monthly test gift and check they appear in **Inbox › Donations** and in the sandbox dashboard. Then replace the three values with the live ones, set `PAYFAST_MODE=live`, and redeploy. (Test on production, not a preview deployment: previews sit behind Vercel's login, which blocks PayFast's notifications, and their PayFast links point at the production address.) Test gifts are marked *Sandbox* in the Donations list and can be deleted.
+
+**What happens after a payment.** PayFast calls `/payfast/notify` for every payment, every later monthly payment and every cancellation. The site checks the signature, the merchant ID and the amount, asks PayFast to confirm the notification, then updates **Inbox › Donations** and emails the forms address about each new gift and each cancelled monthly gift. PayFast emails the giver their receipt. Refunds, and changing or cancelling a subscription, are done in the PayFast dashboard; givers can cancel a monthly gift from the link in their PayFast email.
+
 ## Automatic updates
 
 Two scheduled tasks keep the home page current without anyone editing it (schedules in `vercel.json`, in UTC):
@@ -97,7 +116,7 @@ Without `RESEND_API_KEY`, emails (form notifications, password resets) are print
 
 1. Create a Postgres database (for example Neon, from the Vercel Marketplace) and a **Vercel Blob** store, and connect both to the project.
 2. In Resend, verify the sending domain (e.g. `fsspx.co.za`) and create an API key.
-3. Set the environment variables from `.env.example` in Vercel: `DATABASE_URL`, `PAYLOAD_SECRET`, `PREVIEW_SECRET`, `NEXT_PUBLIC_SERVER_URL=https://fsspx.co.za`, `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `BLOB_READ_WRITE_TOKEN`.
+3. Set the environment variables from `.env.example` in Vercel: `DATABASE_URL`, `PAYLOAD_SECRET`, `PREVIEW_SECRET`, `NEXT_PUBLIC_SERVER_URL=https://fsspx.co.za`, `RESEND_API_KEY`, `RESEND_FROM_ADDRESS`, `BLOB_READ_WRITE_TOKEN`, and the PayFast values when online giving is ready (see above).
 4. Deploy. `vercel.json` runs `npm run ci`, which applies database migrations, loads the starting content if the media library is still empty (photos, home page, Mass times, the migrated post, starter roles), then builds. Content is only loaded on a database without photos, so later edits and deletions are never undone by a deploy. Without a Blob store connected, the text content loads and the photos follow on the first deploy after you connect one.
 5. Open `/admin` and create the first account; it becomes a super admin.
 
@@ -118,9 +137,10 @@ To make a new collection or global permissionable, add it to `src/access/resourc
 ```
 src/
   access/          role-based permissions (resources list + access helpers)
-  collections/     Posts, Events, Media, FormSubmissions, Users, Roles
+  collections/     Posts, Events, Media, FormSubmissions, Donations, Users, Roles
   globals/         HomePage, MassSchedule, SiteSettings
-  app/(frontend)/  the public website, form server action, preview routes
+  app/(frontend)/  the public website, form and giving server actions, preview routes
+  app/payfast/     PayFast payment notifications (ITN)
   app/(payload)/   the admin panel and REST/GraphQL API (generated by Payload)
   components/      site components and admin branding
   migrations/      database migrations

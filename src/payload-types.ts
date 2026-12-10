@@ -72,6 +72,7 @@ export interface Config {
     feasts: Feast;
     media: Media;
     'form-submissions': FormSubmission;
+    donations: Donation;
     users: User;
     roles: Role;
     'payload-kv': PayloadKv;
@@ -87,6 +88,7 @@ export interface Config {
     feasts: FeastsSelect<false> | FeastsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    donations: DonationsSelect<false> | DonationsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     roles: RolesSelect<false> | RolesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -379,6 +381,14 @@ export interface Role {
       delete?: boolean | null;
     };
     /**
+     * Gifts made with the Give button, as confirmed by PayFast, with the giver’s name and email.
+     */
+    donations?: {
+      read?: boolean | null;
+      update?: boolean | null;
+      delete?: boolean | null;
+    };
+    /**
      * All the text and photos on the home page.
      */
     homePage?: {
@@ -494,6 +504,53 @@ export interface FormSubmission {
    * Whether the notification email was sent successfully.
    */
   emailDelivered?: boolean | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Gifts made with the Give button on the website, recorded from PayFast’s payment notifications. Monthly gifts list every payment received. Refunds and cancellations are done in the PayFast dashboard.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donations".
+ */
+export interface Donation {
+  id: number;
+  status: 'pending' | 'paid' | 'active' | 'cancelled' | 'review';
+  frequency: 'once' | 'monthly';
+  amount: number;
+  /**
+   * Before PayFast fees. Grows with every monthly payment.
+   */
+  totalReceived?: number | null;
+  name?: string | null;
+  email: string;
+  /**
+   * Only visible here.
+   */
+  notes?: string | null;
+  /**
+   * Every payment PayFast confirmed for this gift.
+   */
+  payments?:
+    | {
+        date?: string | null;
+        gross?: number | null;
+        fee?: number | null;
+        net?: number | null;
+        pfPaymentId?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Our reference, sent to PayFast as m_payment_id.
+   */
+  reference: string;
+  /**
+   * Monthly gifts only. Find the subscription in PayFast with it.
+   */
+  token?: string | null;
+  mode?: ('live' | 'sandbox') | null;
   ipHash?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -633,6 +690,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'form-submissions';
         value: number | FormSubmission;
+      } | null)
+    | ({
+        relationTo: 'donations';
+        value: number | Donation;
       } | null)
     | ({
         relationTo: 'users';
@@ -822,6 +883,35 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donations_select".
+ */
+export interface DonationsSelect<T extends boolean = true> {
+  status?: T;
+  frequency?: T;
+  amount?: T;
+  totalReceived?: T;
+  name?: T;
+  email?: T;
+  notes?: T;
+  payments?:
+    | T
+    | {
+        date?: T;
+        gross?: T;
+        fee?: T;
+        net?: T;
+        pfPaymentId?: T;
+        id?: T;
+      };
+  reference?: T;
+  token?: T;
+  mode?: T;
+  ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -894,6 +984,13 @@ export interface RolesSelect<T extends boolean = true> {
               ownOnly?: T;
             };
         formSubmissions?:
+          | T
+          | {
+              read?: T;
+              update?: T;
+              delete?: T;
+            };
+        donations?:
           | T
           | {
               read?: T;
@@ -1095,10 +1192,30 @@ export interface HomePage {
     heading: string;
     text?: string | null;
     /**
-     * Leave empty until online giving is set up.
+     * Only used while PayFast is not connected. Once the PayFast details are set on the server, the button opens the giving window below instead.
      */
     buttonUrl?: string | null;
     buttonLabel?: string | null;
+    /**
+     * The buttons people choose from. They can always type another amount.
+     */
+    amounts?:
+      | {
+          value: number;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Must be one of the suggested amounts. Leave empty to pre-select none.
+     */
+    defaultAmount?: number | null;
+    /**
+     * Monthly gifts need Recurring Billing switched on in the PayFast account.
+     */
+    allowMonthly?: boolean | null;
+    monthlyFirst?: boolean | null;
+    dialogIntro?: string | null;
+    thankYou?: string | null;
     /**
      * Optional. Shown under the button, e.g. EFT details.
      */
@@ -1336,6 +1453,17 @@ export interface HomePageSelect<T extends boolean = true> {
         text?: T;
         buttonUrl?: T;
         buttonLabel?: T;
+        amounts?:
+          | T
+          | {
+              value?: T;
+              id?: T;
+            };
+        defaultAmount?: T;
+        allowMonthly?: T;
+        monthlyFirst?: T;
+        dialogIntro?: T;
+        thankYou?: T;
         bankDetails?: T;
         comingSoonText?: T;
       };
