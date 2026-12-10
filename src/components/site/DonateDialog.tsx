@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { type DonationStart, type Frequency, startDonation } from '@/app/(frontend)/give/actions'
 import { getFormTicket } from '@/app/(frontend)/actions'
-import { MAX_AMOUNT, MIN_AMOUNT } from '@/lib/giving'
+import { MAX_AMOUNT, MIN_AMOUNT, parseAmount } from '@/lib/giving'
 
 declare global {
   interface Window {
@@ -73,7 +73,7 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<Errors>({})
 
-  const amount = choice === 'other' ? Number(other.replace(/[^\d.]/g, '')) : choice ?? 0
+  const amount = choice === 'other' ? (parseAmount(other) || 0) : choice ?? 0
   const monthly = frequency === 'monthly'
 
   const open = useCallback(() => {
@@ -161,6 +161,9 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
           <div className="donate-done">
             <h2 id={`${id}-title`}>Thank you</h2>
             <p>{thankYou || 'Thank you for your generosity. May God reward you.'}</p>
+            {frequency === 'monthly' && (
+              <p>To change the card or cancel your monthly gift, use the link in your PayFast email, or write to the chapel.</p>
+            )}
             <button type="button" className="btn btn-wine" onClick={close}>
               Close
             </button>
@@ -237,8 +240,8 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
             <div className="donate-row">
               <div className="field">
                 <label htmlFor={`${id}-first`}>First name</label>
-                <input id={`${id}-first`} name="firstName" required autoComplete="given-name" className="input" aria-invalid={Boolean(errors?.name)} />
-                {errors?.name && <span className="field-error">{errors.name}</span>}
+                <input id={`${id}-first`} name="firstName" required autoComplete="given-name" className="input" aria-invalid={Boolean(errors?.name)} aria-describedby={errors?.name ? `${id}-name-error` : undefined} />
+                {errors?.name && <span id={`${id}-name-error`} className="field-error">{errors.name}</span>}
               </div>
               <div className="field">
                 <label htmlFor={`${id}-last`}>Surname</label>
@@ -247,8 +250,8 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
             </div>
             <div className="field">
               <label htmlFor={`${id}-email`}>Email</label>
-              <input id={`${id}-email`} name="email" type="email" required autoComplete="email" className="input" aria-invalid={Boolean(errors?.email)} />
-              {errors?.email && <span className="field-error">{errors.email}</span>}
+              <input id={`${id}-email`} name="email" type="email" required autoComplete="email" className="input" aria-invalid={Boolean(errors?.email)} aria-describedby={errors?.email ? `${id}-email-error` : undefined} />
+              {errors?.email && <span id={`${id}-email-error`} className="field-error">{errors.email}</span>}
             </div>
 
             <div className="honeypot" aria-hidden="true">
@@ -266,9 +269,12 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
             </p>
             <p className="donate-note">
               {monthly
-                ? 'Monthly gifts are charged to your card today and then on the same day each month. You can cancel at any time from the link in your PayFast email.'
+                ? 'Monthly gifts are charged to your card today and then on the same day each month. You can cancel at any time from the link in your PayFast email, or by writing to the chapel.'
                 : 'Pay by card, instant EFT, SnapScan, Apple Pay and more.'}{' '}
-              Secured by PayFast.
+              <span className="donate-secured">Secured by PayFast.</span>
+            </p>
+            <p className="donate-note donate-privacy">
+              We use your name and email only to record and thank you for your gift. They are shared with PayFast to take the payment and are never sold. Card details are entered with PayFast and never reach this website.
             </p>
           </form>
         )}

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { collectionAccess } from '../access/permissions'
+import { donationsCsvHandler } from '../lib/donations-csv'
 
 export const DONATION_STATUSES = [
   { label: 'Started (not paid)', value: 'pending' },
@@ -8,6 +9,7 @@ export const DONATION_STATUSES = [
   { label: 'Monthly: active', value: 'active' },
   { label: 'Monthly: cancelled', value: 'cancelled' },
   { label: 'Needs checking', value: 'review' },
+  { label: 'Monthly: last payment failed', value: 'failed' },
 ] as const
 
 const readOnly = (width?: string) => ({ readOnly: true, ...(width ? { width } : {}) })
@@ -18,10 +20,19 @@ export const Donations: CollectionConfig = {
   admin: {
     group: 'Inbox',
     useAsTitle: 'email',
-    defaultColumns: ['email', 'name', 'frequency', 'amount', 'status', 'createdAt'],
+    defaultColumns: ['createdAt', 'name', 'email', 'frequency', 'amount', 'totalReceived', 'status', 'mode', 'reference'],
+    listSearchableFields: ['email', 'name', 'reference'],
     description:
-      'Gifts made with the Give button on the website, recorded from PayFast’s payment notifications. Monthly gifts list every payment received. Refunds and cancellations are done in the PayFast dashboard.',
+      'Gifts made with the Give button on the website, recorded from PayFast’s payment notifications. Monthly gifts list every payment received. Refunds and cancellations are done in the PayFast dashboard. Use Filters to narrow the list (status, frequency, date, test or live) and the CSV link below for the treasurer.',
+    components: { beforeList: ['@/components/admin/DonationsExport#DonationsExport'] },
   },
+  endpoints: [
+    {
+      path: '/export.csv',
+      method: 'get',
+      handler: donationsCsvHandler,
+    },
+  ],
   // Created and updated by the website's server code only, never through the public API.
   access: { ...collectionAccess('donations', 'none'), create: () => false },
   defaultSort: '-createdAt',
@@ -89,7 +100,27 @@ export const Donations: CollectionConfig = {
             { name: 'net', label: 'Net (R)', type: 'number', admin: { width: '25%' } },
           ],
         },
-        { name: 'pfPaymentId', label: 'PayFast payment ID', type: 'text' },
+        // Unique across all gifts: the database itself refuses to record one PayFast payment twice.
+        { name: 'pfPaymentId', label: 'PayFast payment ID', type: 'text', unique: true },
+      ],
+    },
+    {
+      name: 'events',
+      label: 'Payment events',
+      type: 'array',
+      admin: {
+        readOnly: true,
+        description: 'Failed, pending and cancelled notifications from PayFast (successful payments are listed above).',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'date', type: 'date', admin: { width: '30%', date: { pickerAppearance: 'dayAndTime' } } },
+            { name: 'kind', type: 'text', admin: { width: '30%' } },
+            { name: 'pfPaymentId', label: 'PayFast payment ID', type: 'text', admin: { width: '40%' } },
+          ],
+        },
       ],
     },
     // Sidebar

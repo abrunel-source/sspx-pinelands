@@ -483,9 +483,10 @@ export default async function HomePage() {
           <h2 id="give-heading">{give.heading}</h2>
           <Divider light />
           {give.text && <p>{give.text}</p>}
-          {/* Anchor for /#donate links, which also open the giving window. */}
-          <span id="donate" />
           {payfastEnabled() ? (
+            <>
+            {/* Anchor for /#donate links, which also open the giving window. */}
+            <span id="donate" />
             <DonateDialog
               buttonLabel={give.buttonLabel || 'Give online'}
               amounts={(give.amounts ?? []).map((a) => a.value).filter((v) => v > 0)}
@@ -496,6 +497,7 @@ export default async function HomePage() {
               thankYou={give.thankYou}
               sandbox={payfastMode() === 'sandbox'}
             />
+            </>
           ) : give.buttonUrl ? (
             <a href={give.buttonUrl} className="btn btn-gold">{give.buttonLabel || 'Give online'}</a>
           ) : (

@@ -509,14 +509,14 @@ export interface FormSubmission {
   createdAt: string;
 }
 /**
- * Gifts made with the Give button on the website, recorded from PayFast’s payment notifications. Monthly gifts list every payment received. Refunds and cancellations are done in the PayFast dashboard.
+ * Gifts made with the Give button on the website, recorded from PayFast’s payment notifications. Monthly gifts list every payment received. Refunds and cancellations are done in the PayFast dashboard. Use Filters to narrow the list (status, frequency, date, test or live) and the CSV link below for the treasurer.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "donations".
  */
 export interface Donation {
   id: number;
-  status: 'pending' | 'paid' | 'active' | 'cancelled' | 'review';
+  status: 'pending' | 'paid' | 'active' | 'cancelled' | 'review' | 'failed';
   frequency: 'once' | 'monthly';
   amount: number;
   /**
@@ -538,6 +538,17 @@ export interface Donation {
         gross?: number | null;
         fee?: number | null;
         net?: number | null;
+        pfPaymentId?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Failed, pending and cancelled notifications from PayFast (successful payments are listed above).
+   */
+  events?:
+    | {
+        date?: string | null;
+        kind?: string | null;
         pfPaymentId?: string | null;
         id?: string | null;
       }[]
@@ -900,6 +911,14 @@ export interface DonationsSelect<T extends boolean = true> {
         gross?: T;
         fee?: T;
         net?: T;
+        pfPaymentId?: T;
+        id?: T;
+      };
+  events?:
+    | T
+    | {
+        date?: T;
+        kind?: T;
         pfPaymentId?: T;
         id?: T;
       };
@@ -1334,6 +1353,10 @@ export interface SiteSetting {
    * Contact messages, mailing-list sign-ups and school registrations are emailed here. They are also kept under Form submissions.
    */
   formsRecipient: string;
+  /**
+   * New gifts, cancelled monthly gifts and failed monthly payments are emailed here. Leave empty to use the address above.
+   */
+  donationsRecipient?: string | null;
   chapelName: string;
   street: string;
   suburb: string;
@@ -1554,6 +1577,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   phone?: T;
   email?: T;
   formsRecipient?: T;
+  donationsRecipient?: T;
   chapelName?: T;
   street?: T;
   suburb?: T;

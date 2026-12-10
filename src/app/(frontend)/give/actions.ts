@@ -3,7 +3,7 @@
 import { randomBytes } from 'crypto'
 import { headers } from 'next/headers'
 
-import { MAX_AMOUNT, MIN_AMOUNT } from '@/lib/giving'
+import { type Frequency, validateGift } from '@/lib/giving'
 import { getPayloadClient } from '@/lib/payload'
 import {
   capeTownDate,
@@ -11,22 +11,20 @@ import {
   formatAmount,
   payfastEnabled,
   payfastMode,
+  payfastSiteURL,
   payfastURLs,
   signCheckout,
 } from '@/lib/payfast'
 import { checkTicket, hashIP } from '@/lib/spam'
-import { getServerSideURL } from '@/lib/url'
 
-export type Frequency = 'once' | 'monthly'
+export type { Frequency }
 
 export type DonationStart =
-  | { status: 'error'; message: string; errors?: Partial<Record<'amount' | 'name' | 'email', string>> }
+  | { status: 'error'; message: string; errors?: Partial<Record<'amount' | 'name' | 'email' | 'frequency', string>> }
   /** Open the PayFast modal with this payment id. */
   | { status: 'onsite'; uuid: string; engine: string; reference: string }
   /** Post these fields to PayFast (full-page checkout), used when the modal is unavailable. */
   | { status: 'redirect'; action: string; fields: [string, string][]; reference: string }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 // At most this many giving windows opened per visitor in 10 minutes.
 const PER_SENDER = { max: 8, windowMs: 10 * 60 * 1000 }
@@ -43,18 +41,23 @@ export async function startDonation(data: FormData): Promise<DonationStart> {
   // Hidden field that people never see; bots tend to fill it in.
   if (field(data, 'website', 200)) return { status: 'error', message: 'Please try again.' }
 
-  const frequency: Frequency = field(data, 'frequency', 10) === 'monthly' ? 'monthly' : 'once'
-  const amount = Math.round(Number(field(data, 'amount', 20).replace(/[^\d.]/g, '')) * 100) / 100
-  const firstName = field(data, 'firstName', 100)
-  const lastName = field(data, 'lastName', 100)
-  const email = field(data, 'email', 100).toLowerCase()
+  // Every value is checked here again; the browser's checks are only a convenience.
+  const checked = validateGift({
+    amount: field(data, 'amount', 20),
+    frequency: field(data, 'frequency', 10),
+    firstName: field(data, 'firstName', 100),
+    lastName: field(data, 'lastName', 100),
+    email: field(data, 'email', 100),
+  })
+  if (!checked.ok) return { status: 'error', message: 'Please check the highlighted fields.', errors: checked.errors }
+  const { amount, frequency, firstName, lastName, email } = checked.gift
 
-  const errors: NonNullable<Extract<DonationStart, { status: 'error' }>['errors']> = {}
-  if (!Number.isFinite(amount) || amount < MIN_AMOUNT) errors.amount = `Please enter at least R${MIN_AMOUNT}.`
-  else if (amount > MAX_AMOUNT) errors.amount = `For gifts over R${MAX_AMOUNT.toLocaleString('en-ZA')}, please use EFT.`
-  if (!firstName) errors.name = 'Please enter your name.'
-  if (!EMAIL_RE.test(email)) errors.email = 'Please enter a valid email address.'
-  if (Object.keys(errors).length) return { status: 'error', message: 'Please check the highlighted fields.', errors }
+  // PayFast's return, cancel and notify addresses must be the https production domain.
+  const site = payfastSiteURL()
+  if (!site) {
+    console.error('PayFast giving refused: NEXT_PUBLIC_SERVER_URL must be the https production address.')
+    return { status: 'error', message: 'Online giving is not available right now. Please try again later.' }
+  }
 
   // Signed ticket fetched when the window opened (see lib/spam.ts).
   switch (checkTicket(field(data, 'ticket', 200), MIN_FILL_MS)) {
@@ -96,7 +99,6 @@ export async function startDonation(data: FormData): Promise<DonationStart> {
     overrideAccess: true,
   })
 
-  const site = getServerSideURL()
   const monthly = frequency === 'monthly'
   const pairs = signCheckout({
     return_url: `${site}/give/thank-you?ref=${reference}`,

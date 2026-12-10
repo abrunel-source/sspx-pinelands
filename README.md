@@ -69,21 +69,53 @@ Bots that fail the ticket or hidden-field checks are shown the normal thank-you 
 
 ## Online giving (PayFast)
 
-The **Give** button opens a giving window on the site: a choice of **Give once** or **Give monthly**, suggested amounts (set in **Home page › Give › Giving window**) or any other amount, then name and email. Payment happens in PayFast's own secure window on top of the page (PayFast Onsite), or on PayFast's payment page if that window is unavailable. Card, instant EFT, SnapScan and the other PayFast methods work for single gifts. Monthly gifts are PayFast subscriptions and are card only.
+The **Give** button opens a giving window on the site: a choice of **Give once** or **Give monthly**, suggested amounts (set in **Home page › Give › Giving window**) or any other amount, then name and email. Payment happens in PayFast's own secure window on top of the page (PayFast Onsite), or on PayFast's payment page if that window is unavailable. Card, instant EFT, SnapScan and the other PayFast methods work for single gifts. Monthly gifts are PayFast subscriptions and are card only. The window shows "Secured by PayFast" and a short privacy notice, and a "Test mode" notice while the sandbox is in use.
 
-**Switching it on.** Set these in Vercel, then redeploy:
+**Switching it on.** Online giving turns itself on once `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY` and `PAYFAST_PASSPHRASE` are all set (and the site is redeployed). Until then the button behaves as before (the admin's "Donation link", or "Online giving coming soon") and nothing else on the site changes.
 
-| Variable | Where to find it |
-| --- | --- |
-| `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY` | PayFast dashboard › Settings › Developer settings |
-| `PAYFAST_PASSPHRASE` | Same page, **Salt Passphrase**. Choose one if it is empty. Required for monthly gifts. |
-| `PAYFAST_MODE` | `live` for real payments. Anything else, or unset, uses the sandbox. |
+| Variable | Sandbox test | Live |
+| --- | --- | --- |
+| `PAYFAST_MODE` | `sandbox` | `live` |
+| `PAYFAST_MERCHANT_ID` | `10063474` (the chapel's sandbox account) | the live merchant ID |
+| `PAYFAST_MERCHANT_KEY` | sandbox dashboard › Settings › Developer settings | live dashboard, same page |
+| `PAYFAST_PASSPHRASE` | sandbox dashboard › Settings › **Salt passphrase** | live dashboard, same page (required: monthly gifts are subscriptions) |
+| `NEXT_PUBLIC_SERVER_URL` | `https://fsspx.co.za` (already set) | `https://fsspx.co.za` |
+| `DONATIONS_ALERT_EMAIL` (optional) | who gets alerts if **Site settings › Send donation alerts to** is empty | same |
 
-Until all three secrets are set, the button behaves as before (the admin's "Donation link", or "Online giving coming soon"). In the PayFast account, also switch on **Recurring Billing** (for monthly gifts) and check that Onsite payments are allowed.
+Set them in the Vercel **Production** environment only. Giving is deliberately switched off on Preview deployments: previews sit behind Vercel's login, which blocks PayFast's notifications, and the return, cancel and notify addresses always point at the production domain. The site also refuses to start a gift if `NEXT_PUBLIC_SERVER_URL` is not an https address or is a `*.vercel.app` host.
 
-**Testing first.** Create a free sandbox account at [sandbox.payfast.co.za](https://sandbox.payfast.co.za) (any email) and set a Salt Passphrase under Settings. Put its merchant ID, key and passphrase in Vercel's **Production** environment with `PAYFAST_MODE=sandbox`, and redeploy. The giving window then shows "Test mode: no real money is taken"; make a single and a monthly test gift and check they appear in **Inbox › Donations** and in the sandbox dashboard. Then replace the three values with the live ones, set `PAYFAST_MODE=live`, and redeploy. (Test on production, not a preview deployment: previews sit behind Vercel's login, which blocks PayFast's notifications, and their PayFast links point at the production address.) Test gifts are marked *Sandbox* in the Donations list and can be deleted.
+### Go-live checklist (in order)
 
-**What happens after a payment.** PayFast calls `/payfast/notify` for every payment, every later monthly payment and every cancellation. The site checks the signature, the merchant ID and the amount, asks PayFast to confirm the notification, then updates **Inbox › Donations** and emails the forms address about each new gift and each cancelled monthly gift. PayFast emails the giver their receipt. Refunds, and changing or cancelling a subscription, are done in the PayFast dashboard; givers can cancel a monthly gift from the link in their PayFast email.
+1. **Merge** this change (the database migrations run on the next deploy; they only add things).
+2. **Verify the Resend sending domain** (e.g. `fsspx.co.za`) so thank-you and alert emails arrive. Check that `NEXT_PUBLIC_SERVER_URL` is `https://fsspx.co.za` in Production.
+3. **Choose the alert address**: Site settings › Contact › *Send donation alerts to* (empty = the forms address).
+4. **Sandbox end-to-end test**, before the live switch. In the PayFast **sandbox** account turn on **Recurring Billing** and set a **Salt passphrase** (Settings). In Vercel Production set `PAYFAST_MODE=sandbox`, `PAYFAST_MERCHANT_ID=10063474`, `PAYFAST_MERCHANT_KEY` and `PAYFAST_PASSPHRASE` (the sandbox values), then redeploy. The giving window shows "Test mode: no real money is taken". Make one single and one monthly test gift (sandbox card or wallet from the PayFast sandbox docs). Check both appear in **Inbox › Donations** (marked *Sandbox*, the monthly one with its subscription token) and in the sandbox dashboard, that the giver's thank-you email and the chapel alert arrive, then cancel the test subscription in the sandbox dashboard and check it shows as *Monthly: cancelled* here with a cancellation alert. Test gifts can be deleted afterwards.
+5. **Live account**: get the live PayFast account approved, enable **Recurring Billing** and set the Salt passphrase.
+6. **Switch to live**: in Vercel Production replace the three values with the live ones, set `PAYFAST_MODE=live`, redeploy, and make one small real gift to confirm.
+7. **Decide** whether 18A tax certificates are wanted (not built: the thank-you email says it is not a tax certificate), and have the chapel sign off the short privacy line shown in the giving window.
+
+### How it works
+
+**What happens after a payment.** PayFast calls `/payfast/notify` for every payment, every later monthly payment, failures and cancellations. The site checks the signature, the merchant ID, asks PayFast to confirm the notification, and only then records it, inside a database transaction that locks that gift so a repeated or simultaneous notification is recorded once (PayFast payment IDs are also unique in the database). It answers PayFast straight away and sends the emails afterwards:
+
+- the **giver** gets a thank-you email on their first payment (with how to change the card or cancel a monthly gift; PayFast also sends its own receipt, and ours says it is not a tax certificate);
+- the **chapel alert address** gets an email for each new gift, each cancelled monthly gift and each failed payment.
+
+Amounts that differ from the gift, or notifications from an unlisted address, are marked *Needs checking*. A failed monthly payment shows as *Monthly: last payment failed* and recovers on the next good payment; failed, pending and cancelled notifications are listed under **Payment events**.
+
+**Givers changing or cancelling a monthly gift.** The giver's thank-you email links to PayFast's own "update card details" page for their subscription, and PayFast's emails carry their own manage link. Givers can also write to the chapel, who cancel it in the PayFast dashboard and the cancellation is recorded here automatically.
+
+**For the treasurer.** **Inbox › Donations** lists date, name, email, frequency, amount, total received, status, test or live and reference, with search and filters. Above the list, **Download CSV** exports a date range (live gifts by default) for people whose role includes *See* on Donations. Anyone signed out, or without that permission, is refused.
+
+**Safeguards.** The server re-checks every amount (R10 to R100 000, at most two decimals), frequency, name and email; at most 8 giving windows per visitor in 10 minutes; a hidden field and a signed page ticket stop bots.
+
+### Tests
+
+```bash
+npm run typecheck
+npm run test:unit    # validation, signatures, URLs, emails, CSV (no database needed)
+npm run test:itn     # payment notifications against a migrated Postgres in DATABASE_URL (PayFast's confirm call is stubbed)
+```
 
 ## Automatic updates
 

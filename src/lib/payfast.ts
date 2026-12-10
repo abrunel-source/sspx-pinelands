@@ -1,6 +1,8 @@
 import { createHash, timingSafeEqual } from 'crypto'
 import { resolve4 } from 'dns/promises'
 
+import { getServerSideURL } from '@/lib/url'
+
 /**
  * PayFast (https://developers.payfast.co.za/docs) for online giving.
  *
@@ -33,10 +35,54 @@ const credentials = () => ({
   passphrase: (process.env.PAYFAST_PASSPHRASE || '').trim(),
 })
 
-/** True once all three PayFast secrets are set. */
+/**
+ * True once all three PayFast secrets are set, and never on a Vercel Preview
+ * deployment: previews sit behind Vercel's login (which blocks PayFast's
+ * notifications) and their gifts would be reported to the production address.
+ */
 export const payfastEnabled = () => {
+  if (process.env.VERCEL_ENV === 'preview') return false
   const { merchantId, merchantKey, passphrase } = credentials()
   return Boolean(merchantId && merchantKey && passphrase)
+}
+
+/**
+ * The address PayFast is given for return, cancel and notify URLs: the production
+ * domain from NEXT_PUBLIC_SERVER_URL. Null (so giving refuses to start) when it is
+ * not https, or is a Vercel preview host. Plain http on localhost is allowed in sandbox only.
+ */
+export const payfastSiteURL = (mode: PayfastMode = payfastMode()): string | null => {
+  const base = getServerSideURL()
+  try {
+    const url = new URL(base)
+    if (url.hostname.endsWith('.vercel.app')) return null
+    if (url.protocol === 'https:') return url.origin
+    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
+    return url.protocol === 'http:' && local && mode === 'sandbox' ? url.origin : null
+  } catch {
+    return null
+  }
+}
+
+/** PayFast's own page where a giver updates the card on, or cancels, their monthly gift. */
+export const manageSubscriptionURL = (token: string, returnURL: string, mode: PayfastMode = payfastMode()) =>
+  `https://${host(mode)}/eng/recurring/update/${encodeURIComponent(token)}?return=${encodeURIComponent(returnURL)}`
+
+/** What a notification means for our records. */
+export type PaymentOutcome = 'complete' | 'failed' | 'pending' | 'cancelled' | 'unknown'
+export const paymentOutcome = (status?: string): PaymentOutcome => {
+  switch ((status ?? '').toUpperCase()) {
+    case 'COMPLETE':
+      return 'complete'
+    case 'FAILED':
+      return 'failed'
+    case 'PENDING':
+      return 'pending'
+    case 'CANCELLED':
+      return 'cancelled'
+    default:
+      return 'unknown'
+  }
 }
 
 /** PHP's urlencode(), which PayFast's signature is defined by: spaces as "+", upper-case hex. */
@@ -164,10 +210,17 @@ export type Notification = {
 /** Parses the raw ITN body, keeping the order PayFast sent the fields in. */
 export const parseNotification = (rawBody: string): Notification => {
   const pairs: [string, string][] = []
+  const decode = (s: string) => {
+    try {
+      return decodeURIComponent(s.replace(/\+/g, ' '))
+    } catch {
+      return s
+    }
+  }
   for (const part of rawBody.split('&')) {
     if (!part) continue
-    const [k, v = ''] = part.split('=')
-    pairs.push([decodeURIComponent(k.replace(/\+/g, ' ')), decodeURIComponent(v.replace(/\+/g, ' '))])
+    const eq = part.indexOf('=')
+    pairs.push(eq === -1 ? [decode(part), ''] : [decode(part.slice(0, eq)), decode(part.slice(eq + 1))])
   }
   return { pairs, data: Object.fromEntries(pairs) }
 }
