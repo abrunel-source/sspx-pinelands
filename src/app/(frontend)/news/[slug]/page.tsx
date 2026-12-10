@@ -36,7 +36,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const post = await getPostBySlug(decodeURIComponent(slug))
   if (!post) return {}
-  const image = typeof post.meta?.image === 'object' ? post.meta?.image : typeof post.coverImage === 'object' ? post.coverImage : null
+  // The share image is the post's own first picture (typeof null is 'object', so test the value itself).
+  const pick = (m: unknown) => (m && typeof m === 'object' ? (m as Media) : null)
+  const image = pick(post.meta?.image) ?? pick(post.coverImage)
   return {
     title: post.meta?.title ? { absolute: post.meta.title } : post.title,
     description: post.meta?.description || post.excerpt || undefined,
