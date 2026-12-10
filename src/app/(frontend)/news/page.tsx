@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 import { CategoryNav, NewsList } from '@/components/site/NewsList'
 import { Divider } from '@/components/site/Ornament'
-import { getPosts } from '@/lib/queries'
+import { getNavCategories, getPosts } from '@/lib/queries'
 
 export const revalidate = 3600
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 }
 
 export default async function NewsIndex() {
-  const posts = await getPosts({ limit: 50 })
+  const [posts, categories] = await Promise.all([getPosts({ limit: 50 }), getNavCategories()])
 
   return (
     <>
@@ -26,7 +26,7 @@ export default async function NewsIndex() {
         </div>
       </div>
       <div className="container section">
-        <CategoryNav />
+        <CategoryNav categories={categories} />
         {posts.docs.length === 0 ? (
           <p className="lede">No news has been published yet.</p>
         ) : (

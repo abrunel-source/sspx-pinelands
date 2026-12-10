@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { CategoryNav, NewsList } from '@/components/site/NewsList'
 import { Divider } from '@/components/site/Ornament'
 import { CATEGORY_LABELS } from '@/lib/format'
-import { getPosts } from '@/lib/queries'
+import { getNavCategories, getPosts } from '@/lib/queries'
 import type { Post } from '@/payload-types'
 
 export const revalidate = 3600
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function NewsCategory({ params }: Props) {
   const { category } = await params
   if (!isCategory(category)) notFound()
-  const posts = await getPosts({ limit: 100, category })
+  const [posts, categories] = await Promise.all([getPosts({ limit: 100, category }), getNavCategories()])
 
   return (
     <>
@@ -43,7 +43,7 @@ export default async function NewsCategory({ params }: Props) {
         </div>
       </div>
       <div className="container section">
-        <CategoryNav current={category} />
+        <CategoryNav current={category} categories={categories} />
         {posts.docs.length === 0 ? (
           <p className="lede">Nothing has been published in this category yet.</p>
         ) : (
