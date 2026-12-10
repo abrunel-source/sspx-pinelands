@@ -241,6 +241,50 @@ await check('Charnock email: lines unwrapped, headings bold, links and image wor
   assert.ok(a.excerpt.startsWith('The Church makes a commemoration') && !a.excerpt.includes('<'))
   assert.equal(a.slug, 'st-melchiades-pope-and-martyr-from-dom-gueranger-s-the-liturgical-year')
 })
+const { substackPostId, substackImages } = await import('../src/lib/substack')
+const { placeImages } = await import('../src/lib/charnock-images')
+const { metaTitleOf, metaDescriptionOf } = await import('../src/lib/charnock')
+const cdn = (file: string) => `https://substackcdn.com/image/fetch/$s_!x!,w_1456,c_limit,f_auto/https%3A%2F%2Fbucket.s3.amazonaws.com%2Fpublic%2Fimages%2F${file}`
+const substackBody =
+  `<figure><img src="${cdn('a_432x625.jpeg')}" alt=""><figcaption>St. Melchiades, illustration from a book of 1911. The African pontiff governed the Church. Public domain.</figcaption></figure>` +
+  `<p>Text</p><figure><img src="${cdn('b_1426x1050.jpeg')}" alt="An arch"><figcaption>The Arch of Constantine in Rome, dedicated in 315 to commemorate the victory. Photo: X.</figcaption></figure>`
+await check('Substack: post id from the email link, pictures with full-size URL and caption', () => {
+  assert.equal(substackPostId('<https://substack.com/app-link/post?publication_id=4940692&post_id=228643095&utm=x>'), '228643095')
+  assert.equal(substackPostId('no link'), null)
+  const imgs = substackImages(substackBody)
+  assert.equal(imgs.length, 2)
+  assert.equal(imgs[0].url, 'https://bucket.s3.amazonaws.com/public/images/a_432x625.jpeg')
+  assert.ok(imgs[0].caption.endsWith('Public domain.'))
+  assert.equal(imgs[0].alt, 'St. Melchiades') // no alt on Substack: first clause of the caption
+  assert.equal(imgs[1].alt, 'An arch')
+})
+await check('Charnock email: pictures go to the "writes" part only; first is the cover, the rest replace their caption', () => {
+  const pics = substackImages(substackBody)
+  const [a, b] = parseCharnockEmail(notes, pics)
+  assert.equal(a.images?.length, 0)
+  assert.equal(b.images?.length, 2)
+  const para = (t: string) => ({ type: 'paragraph', children: [{ type: 'text', text: t }] })
+  const content = { root: { children: [para('Intro text that is long enough to be a paragraph of its own.'), para(b.images![0].caption.replace(' Public domain.', '')), para('Other'), para(b.images![1].caption.replace(' Photo: X.', ''))] } }
+  const { content: out, unplaced } = placeImages(content, b.images!, { [b.images![0].name]: 11, [b.images![1].name]: 12 })
+  const kinds = out.root.children.map((n) => n.type)
+  assert.deepEqual(kinds, ['paragraph', 'paragraph', 'upload']) // cover caption removed, second replaced
+  assert.equal((out.root.children[2] as { value?: number }).value, 12)
+  assert.equal(unplaced.length, 0)
+  // Run again on the result: nothing left to replace.
+  assert.deepEqual(placeImages(out, b.images!, { [b.images![0].name]: 11, [b.images![1].name]: 12 }).content.root.children.length, 3)
+})
+await check('Charnock meta: title at most 60 with the site name, description 120 to 160', () => {
+  assert.equal(metaTitleOf('Chris Jackson writes: He Lived to See the Triumph of the Cross'), 'He Lived to See the Triumph of the Cross · SSPX Cape Town')
+  assert.equal(metaTitleOf("St. Melchiades, Pope and Martyr: from Dom Guéranger's The Liturgical Year"), 'St. Melchiades, Pope and Martyr · SSPX Cape Town')
+  const long = metaTitleOf('A very long title that goes on and on well past the limit of sixty characters')
+  assert.ok(long.length <= 60 && long.endsWith(' · SSPX Cape Town'))
+  for (const t of ['Short.', 'word '.repeat(60)]) {
+    const d = metaDescriptionOf(t)
+    assert.ok(d.length >= 120 || t === 'Short.', d)
+    assert.ok(d.length <= 160)
+  }
+  assert.ok(metaDescriptionOf(notes.body.slice(0, 99)).length >= 120)
+})
 await check('Charnock email: a message that is not the daily notes is refused', () => {
   assert.throws(() => parseCharnockEmail({ subject: 'Hello', body: 'No parts here.' }), /daily notes/)
 })
