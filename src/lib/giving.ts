@@ -2,7 +2,8 @@
 export const MIN_AMOUNT = 10
 export const MAX_AMOUNT = 100_000
 
-export type Frequency = 'once' | 'monthly'
+// Giving is monthly only (a PayFast subscription). Older once-off records may still exist and are tolerated by the notification handler.
+export type Frequency = 'monthly'
 
 export type GiftInput = {
   amount: unknown
@@ -44,8 +45,9 @@ export const parseAmount = (value: unknown): number => {
 export const validateGift = (input: GiftInput): { ok: true; gift: ValidGift } | { ok: false; errors: GiftErrors } => {
   const errors: GiftErrors = {}
 
-  const frequency = input.frequency === 'monthly' ? 'monthly' : input.frequency === 'once' ? 'once' : null
-  if (!frequency) errors.frequency = 'Please choose once or monthly.'
+  // Anything other than exactly 'monthly' is refused; the browser never offers another choice.
+  const frequency: Frequency = 'monthly'
+  if (input.frequency !== 'monthly') errors.frequency = 'Giving is monthly only.'
 
   const amount = parseAmount(input.amount)
   if (!Number.isFinite(amount)) errors.amount = 'Please enter an amount in rand, with at most two decimals.'
@@ -61,6 +63,6 @@ export const validateGift = (input: GiftInput): { ok: true; gift: ValidGift } | 
   const email = text(input.email, 100).toLowerCase()
   if (!EMAIL_RE.test(email)) errors.email = 'Please enter a valid email address.'
 
-  if (Object.keys(errors).length || !frequency) return { ok: false, errors }
+  if (Object.keys(errors).length) return { ok: false, errors }
   return { ok: true, gift: { amount, frequency, firstName, lastName, email } }
 }

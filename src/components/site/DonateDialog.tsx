@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
-import { type DonationStart, type Frequency, startDonation } from '@/app/(frontend)/give/actions'
+import { type DonationStart, startDonation } from '@/app/(frontend)/give/actions'
 import { getFormTicket } from '@/app/(frontend)/actions'
 import { MAX_AMOUNT, MIN_AMOUNT, parseAmount } from '@/lib/giving'
 
@@ -16,8 +16,6 @@ type Props = {
   buttonLabel: string
   amounts: number[]
   defaultAmount?: number | null
-  allowMonthly: boolean
-  monthlyFirst: boolean
   intro?: string | null
   thankYou?: string | null
   sandbox: boolean
@@ -59,11 +57,10 @@ const redirectToPayfast = (action: string, fields: [string, string][]) => {
   form.submit()
 }
 
-export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly, monthlyFirst, intro, thankYou, sandbox }: Props) => {
+export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, intro, thankYou, sandbox }: Props) => {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const [step, setStep] = useState<Step>('form')
-  const [frequency, setFrequency] = useState<Frequency>(allowMonthly && monthlyFirst ? 'monthly' : 'once')
   const [choice, setChoice] = useState<number | 'other' | null>(
     defaultAmount && amounts.includes(defaultAmount) ? defaultAmount : null,
   )
@@ -74,7 +71,6 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
   const [errors, setErrors] = useState<Errors>({})
 
   const amount = choice === 'other' ? (parseAmount(other) || 0) : choice ?? 0
-  const monthly = frequency === 'monthly'
 
   const open = useCallback(() => {
     setStep('form')
@@ -108,7 +104,7 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
     setMessage('')
     const data = new FormData(event.currentTarget)
     data.set('amount', String(amount))
-    data.set('frequency', frequency)
+    data.set('frequency', 'monthly')
     data.set('ticket', ticket)
     try {
       const result = await startDonation(data)
@@ -161,9 +157,7 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
           <div className="donate-done">
             <h2 id={`${id}-title`}>Thank you</h2>
             <p>{thankYou || 'Thank you for your generosity. May God reward you.'}</p>
-            {frequency === 'monthly' && (
-              <p>To change the card or cancel your monthly gift, use the link in your PayFast email, or write to the chapel.</p>
-            )}
+            <p>To change the card or cancel your monthly gift, use the link in your PayFast email, or write to the chapel.</p>
             <button type="button" className="btn btn-wine" onClick={close}>
               Close
             </button>
@@ -182,26 +176,8 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
             {sandbox && <p className="donate-test">Test mode: no real money is taken.</p>}
             {intro && <p className="donate-intro">{intro}</p>}
 
-            {allowMonthly && (
-              <fieldset className="donate-frequency">
-                <legend className="visually-hidden">How often</legend>
-                {(['once', 'monthly'] as const).map((value) => (
-                  <label key={value} className={frequency === value ? 'is-selected' : undefined}>
-                    <input
-                      type="radio"
-                      name="frequency-choice"
-                      value={value}
-                      checked={frequency === value}
-                      onChange={() => setFrequency(value)}
-                    />
-                    {value === 'once' ? 'Give once' : 'Give monthly'}
-                  </label>
-                ))}
-              </fieldset>
-            )}
-
             <fieldset className="donate-amounts" aria-describedby={errors?.amount ? `${id}-amount-error` : undefined}>
-              <legend>Amount{monthly ? ' each month' : ''}</legend>
+              <legend>Amount each month</legend>
               <div className="donate-chips">
                 {amounts.map((value) => (
                   <label key={value} className={choice === value ? 'is-selected' : undefined}>
@@ -262,15 +238,13 @@ export const DonateDialog = ({ buttonLabel, amounts, defaultAmount, allowMonthly
             </div>
 
             <button type="submit" className="btn btn-wine donate-submit" disabled={pending || !amountValid}>
-              {pending ? 'Opening secure payment…' : amountValid ? `Give ${rand(amount)}${monthly ? ' a month' : ''}` : 'Choose an amount'}
+              {pending ? 'Opening secure payment…' : amountValid ? `Give ${rand(amount)} a month` : 'Choose an amount'}
             </button>
             <p className={`form-status${message ? ' is-error' : ''}`} role="status" aria-live="polite">
               {message}
             </p>
             <p className="donate-note">
-              {monthly
-                ? 'Monthly gifts are charged to your card today and then on the same day each month. You can cancel at any time from the link in your PayFast email, or by writing to the chapel.'
-                : 'Pay by card, instant EFT, SnapScan, Apple Pay and more.'}{' '}
+              Monthly gifts are charged to your card today and then on the same day each month. You can cancel at any time from the link in your PayFast email, or by writing to the chapel.{' '}
               <span className="donate-secured">Secured by PayFast.</span>
             </p>
             <p className="donate-note donate-privacy">

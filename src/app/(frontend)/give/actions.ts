@@ -85,11 +85,6 @@ export async function startDonation(data: FormData): Promise<DonationStart> {
     return { status: 'error', message: 'Too many attempts in a short time. Please try again in a few minutes.' }
   }
 
-  const home = await payload.findGlobal({ slug: 'home-page', depth: 0 })
-  if (frequency === 'monthly' && home.give?.allowMonthly === false) {
-    return { status: 'error', message: 'Monthly giving is not available. Please choose a single gift.' }
-  }
-
   const reference = `G${capeTownDate().replace(/-/g, '')}-${randomBytes(4).toString('hex').toUpperCase()}`
   const name = [firstName, lastName].filter(Boolean).join(' ')
 
@@ -99,7 +94,7 @@ export async function startDonation(data: FormData): Promise<DonationStart> {
     overrideAccess: true,
   })
 
-  const monthly = frequency === 'monthly'
+  // Always a monthly subscription: the first gift today, then the same day each month until cancelled.
   const pairs = signCheckout({
     return_url: `${site}/give/thank-you?ref=${reference}`,
     cancel_url: `${site}/#give`,
@@ -109,19 +104,14 @@ export async function startDonation(data: FormData): Promise<DonationStart> {
     email_address: email,
     m_payment_id: reference,
     amount: formatAmount(amount),
-    item_name: monthly ? 'Monthly gift to SSPX Cape Town' : 'Gift to SSPX Cape Town',
+    item_name: 'Monthly gift to SSPX Cape Town',
     item_description: 'Chapel of Our Lady of the Blessed Sacrament, Pinelands',
     custom_str1: frequency,
-    ...(monthly
-      ? {
-          subscription_type: '1',
-          // The first gift is taken today and then on the same day each month, until cancelled.
-          billing_date: capeTownDate(),
-          recurring_amount: formatAmount(amount),
-          frequency: '3',
-          cycles: '0',
-        }
-      : {}),
+    subscription_type: '1',
+    billing_date: capeTownDate(),
+    recurring_amount: formatAmount(amount),
+    frequency: '3',
+    cycles: '0',
   })
 
   // The modal only works on https; locally (http) go straight to the full-page checkout.

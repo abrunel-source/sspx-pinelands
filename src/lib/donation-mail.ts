@@ -56,21 +56,19 @@ export const chapelAlert = (donation: Donation, kind: AlertKind, gross?: number)
 
 /** Our own thank-you to the giver. PayFast also emails its own payment receipt; this is not a tax certificate. */
 export const donorThanks = (donation: Donation, gross: number, token?: string | null) => {
-  const monthly = donation.frequency === 'monthly'
+  // Giving is monthly only, so every thank-you describes a monthly gift.
   const site = getServerSideURL()
   const first = (donation.name || '').split(' ')[0]
-  const manage = monthly && token ? manageSubscriptionURL(token, `${site}/give/thank-you?ref=${donation.reference}`, donation.mode === 'live' ? 'live' : 'sandbox') : null
+  const manage = token ? manageSubscriptionURL(token, `${site}/give/thank-you?ref=${donation.reference}`, donation.mode === 'live' ? 'live' : 'sandbox') : null
   const body =
-    `<p style="margin:0 0 12px;">${first ? `Dear ${escapeHTML(first)}, t` : 'T'}hank you for your ${monthly ? 'monthly ' : ''}gift of <strong>${escapeHTML(rands(gross))}</strong>${monthly ? ' a month' : ''} to the chapel. May God reward you.</p>` +
+    `<p style="margin:0 0 12px;">${first ? `Dear ${escapeHTML(first)}, t` : 'T'}hank you for your monthly gift of <strong>${escapeHTML(rands(gross))}</strong> a month to the chapel. May God reward you.</p>` +
     lines([['Reference', donation.reference]]) +
     '<p style="margin:12px 0 0;">PayFast sends its own payment receipt separately. This email is a thank-you and is not a tax certificate.</p>' +
-    (monthly
-      ? `<p style="margin:12px 0 0;"><strong>Your monthly gift.</strong> It is charged on the same day each month until you stop it. ` +
-        (manage
-          ? `To change the card or cancel it, use your PayFast email, or this PayFast page: <a href="${escapeHTML(manage)}">manage my monthly gift</a>. `
-          : 'To change the card or cancel it, use the link in your PayFast email. ') +
-        `You can also write to us and we will cancel it for you.</p>`
-      : '')
+    `<p style="margin:12px 0 0;"><strong>Your monthly gift.</strong> It is charged on the same day each month until you stop it. ` +
+    (manage
+      ? `To change the card or cancel it, use your PayFast email, or this PayFast page: <a href="${escapeHTML(manage)}">manage my monthly gift</a>. `
+      : 'To change the card or cancel it, use the link in your PayFast email. ') +
+    `You can also write to us and we will cancel it for you.</p>`
   return {
     subject: `Thank you for your gift${donation.mode === 'sandbox' ? ' (test)' : ''}`,
     html: brandedEmail({ heading: 'Thank you', body }),

@@ -491,8 +491,6 @@ export default async function HomePage() {
               buttonLabel={give.buttonLabel || 'Give online'}
               amounts={(give.amounts ?? []).map((a) => a.value).filter((v) => v > 0)}
               defaultAmount={give.defaultAmount}
-              allowMonthly={give.allowMonthly !== false}
-              monthlyFirst={Boolean(give.monthlyFirst)}
               intro={give.dialogIntro}
               thankYou={give.thankYou}
               sandbox={payfastMode() === 'sandbox'}

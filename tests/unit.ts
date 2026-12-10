@@ -18,11 +18,11 @@ const mail = await import('../src/lib/donation-mail')
 const md5 = (s: string) => createHash('md5').update(s).digest('hex')
 
 // ---- validation (item 7) ----------------------------------------------------
-const good = { amount: '250', frequency: 'once', firstName: 'Mary', lastName: 'Smith', email: 'Mary@Example.com' }
+const good = { amount: '250', frequency: 'monthly', firstName: 'Mary', lastName: 'Smith', email: 'Mary@Example.com' }
 await check('valid gift passes and is normalised', () => {
   const r = giving.validateGift(good)
   assert.ok(r.ok)
-  if (r.ok) assert.deepEqual(r.gift, { amount: 250, frequency: 'once', firstName: 'Mary', lastName: 'Smith', email: 'mary@example.com' })
+  if (r.ok) assert.deepEqual(r.gift, { amount: 250, frequency: 'monthly', firstName: 'Mary', lastName: 'Smith', email: 'mary@example.com' })
 })
 await check('amount: minimum, maximum, decimals, junk', () => {
   const bad = (amount: unknown) => !giving.validateGift({ ...good, amount }).ok
@@ -39,9 +39,12 @@ await check('amount: minimum, maximum, decimals, junk', () => {
   assert.ok(!bad('100000'))
   assert.ok(!bad('R 1 000,50'))
 })
-await check('frequency must be exactly once or monthly', () => {
-  assert.ok(!giving.validateGift({ ...good, frequency: 'weekly' }).ok)
-  assert.ok(!giving.validateGift({ ...good, frequency: undefined }).ok)
+await check('frequency must be exactly monthly: once-off and anything else is rejected', () => {
+  for (const frequency of ['once', 'weekly', 'Monthly', ' monthly', '', undefined, null, 1, ['monthly']]) {
+    const r = giving.validateGift({ ...good, frequency })
+    assert.ok(!r.ok, String(frequency))
+    if (!r.ok) assert.ok(r.errors.frequency)
+  }
   assert.ok(giving.validateGift({ ...good, frequency: 'monthly' }).ok)
 })
 await check('name and email are checked', () => {

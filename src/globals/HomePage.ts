@@ -243,16 +243,17 @@ export const HomePage: GlobalConfig = {
                 },
                 {
                   name: 'allowMonthly',
-                  label: 'Offer monthly giving',
+                  label: 'Offer monthly giving (no longer used)',
                   type: 'checkbox',
                   defaultValue: true,
-                  admin: { description: 'Monthly gifts need Recurring Billing switched on in the PayFast account.' },
+                  admin: { hidden: true, description: 'Giving is monthly only; this setting is ignored.' },
                 },
                 {
                   name: 'monthlyFirst',
-                  label: 'Show “Monthly” selected first',
+                  label: 'Show “Monthly” selected first (no longer used)',
                   type: 'checkbox',
                   defaultValue: false,
+                  admin: { hidden: true },
                 },
                 {
                   name: 'dialogIntro',

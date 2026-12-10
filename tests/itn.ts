@@ -35,6 +35,8 @@ void realSend
 const md5 = (s: string) => createHash('md5').update(s).digest('hex')
 const tag = randomBytes(3).toString('hex').toUpperCase()
 let n = 0
+// New gifts are monthly only. 'once' stands for a legacy record created before that change:
+// the notification handler must keep treating such records correctly.
 const newGift = async (frequency: 'once' | 'monthly', amount = 250) => {
   const reference = `T${tag}-${++n}`
   const doc = await payload.create({

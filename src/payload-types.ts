@@ -1229,7 +1229,7 @@ export interface HomePage {
      */
     defaultAmount?: number | null;
     /**
-     * Monthly gifts need Recurring Billing switched on in the PayFast account.
+     * Giving is monthly only; this setting is ignored.
      */
     allowMonthly?: boolean | null;
     monthlyFirst?: boolean | null;

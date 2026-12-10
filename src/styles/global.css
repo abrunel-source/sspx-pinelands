@@ -1524,18 +1524,11 @@ button:disabled {
   font-size: 16px;
   font-weight: 600;
 }
-.donate-frequency,
 .donate-chips {
   display: grid;
   gap: 8px;
-}
-.donate-frequency {
-  grid-template-columns: 1fr 1fr;
-}
-.donate-chips {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 }
-.donate-frequency label,
 .donate-chips label {
   position: relative;
   display: flex;
@@ -1549,24 +1542,16 @@ button:disabled {
   font-weight: 600;
   cursor: pointer;
 }
-.donate-frequency label {
-  font-family: var(--caps);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-}
-.donate-frequency input,
 .donate-chips input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
-.donate-frequency label.is-selected,
 .donate-chips label.is-selected {
   border-color: var(--wine);
   background: var(--wine);
   color: var(--white);
 }
-.donate-frequency label:has(input:focus-visible),
 .donate-chips label:has(input:focus-visible) {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
