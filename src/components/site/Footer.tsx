@@ -28,6 +28,7 @@ export const Footer = ({ settings, schedule }: { settings: SiteSetting; schedule
           {schedule.masses?.map((m) => (
             <li key={m.id ?? `${m.day}-${m.time}`}>
               {m.day} {m.time}
+              {m.description && <span className="what"> ({m.description})</span>}
             </li>
           ))}
         </ul>

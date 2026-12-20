@@ -25,6 +25,7 @@ import * as migration_20261210_120100_charnock_posts_10_december from './2026121
 import * as migration_20261210_220500_remove_charnock_material from './20261210_220500_remove_charnock_material';
 import * as migration_20261220_100000_notices_16_30_december from './20261220_100000_notices_16_30_december';
 import * as migration_20261220_140000_mass_times_v3 from './20261220_140000_mass_times_v3';
+import * as migration_20261220_160000_home_mass_schedule_christmas_week from './20261220_160000_home_mass_schedule_christmas_week';
 
 export const migrations = [
   {
@@ -161,5 +162,10 @@ export const migrations = [
     up: migration_20261220_140000_mass_times_v3.up,
     down: migration_20261220_140000_mass_times_v3.down,
     name: '20261220_140000_mass_times_v3',
+  },
+  {
+    up: migration_20261220_160000_home_mass_schedule_christmas_week.up,
+    down: migration_20261220_160000_home_mass_schedule_christmas_week.down,
+    name: '20261220_160000_home_mass_schedule_christmas_week',
   },
 ];
