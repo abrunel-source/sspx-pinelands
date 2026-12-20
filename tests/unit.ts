@@ -112,14 +112,23 @@ await check('site URL refuses vercel preview hosts and http (live)', () => {
   assert.equal(pf.payfastSiteURL('sandbox'), 'http://localhost:3000')
   process.env.NEXT_PUBLIC_SERVER_URL = 'https://fsspx.co.za'
 })
-await check('giving is off on a Vercel Preview and without credentials', () => {
-  assert.equal(pf.payfastEnabled(), true)
-  process.env.VERCEL_ENV = 'preview'
+await check('online giving stays off while it is not released, even with all three credentials set', () => {
+  assert.equal(pf.ONLINE_GIVING_RELEASED, false)
+  assert.ok(process.env.PAYFAST_MERCHANT_ID && process.env.PAYFAST_MERCHANT_KEY && process.env.PAYFAST_PASSPHRASE)
+  delete process.env.VERCEL_ENV
   assert.equal(pf.payfastEnabled(), false)
+  process.env.VERCEL_ENV = 'production'
+  assert.equal(pf.payfastEnabled(), false)
+  delete process.env.VERCEL_ENV
+})
+await check('giving credentials are still checked: off on a Vercel Preview and without credentials', () => {
+  assert.equal(pf.payfastConfigured(), true)
+  process.env.VERCEL_ENV = 'preview'
+  assert.equal(pf.payfastConfigured(), false)
   delete process.env.VERCEL_ENV
   const key = process.env.PAYFAST_MERCHANT_KEY
   process.env.PAYFAST_MERCHANT_KEY = ''
-  assert.equal(pf.payfastEnabled(), false)
+  assert.equal(pf.payfastConfigured(), false)
   process.env.PAYFAST_MERCHANT_KEY = key
 })
 await check('payment outcomes', () => {

@@ -9,7 +9,7 @@ import {
   fromPayfast,
   parseNotification,
   paymentOutcome,
-  payfastEnabled,
+  payfastConfigured,
   validMerchant,
   validNotificationSignature,
 } from '@/lib/payfast'
@@ -40,7 +40,8 @@ type Followup = { kind: AlertKind; gross?: number; thanks?: boolean } | null
  * https://developers.payfast.co.za/docs#step_4_confirm_payment
  */
 export async function POST(request: Request) {
-  if (!payfastEnabled()) return new Response('Not configured', { status: 503 })
+  // Configured, not "released": a late notification for an earlier gift must still be recorded.
+  if (!payfastConfigured()) return new Response('Not configured', { status: 503 })
 
   const notification = parseNotification(await request.text())
   const { data } = notification

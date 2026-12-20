@@ -36,15 +36,25 @@ const credentials = () => ({
 })
 
 /**
- * True once all three PayFast secrets are set, and never on a Vercel Preview
+ * Code-side release switch for online giving. Kept false (the site shows "Online
+ * giving coming soon") until PayFast accepts payments for this merchant account
+ * and Arnaud says go, whatever the PAYFAST_* environment variables are set to.
+ */
+export const ONLINE_GIVING_RELEASED = false
+
+/**
+ * True once ONLINE_GIVING_RELEASED is true and all three PayFast secrets are set, and never on a Vercel Preview
  * deployment: previews sit behind Vercel's login (which blocks PayFast's
  * notifications) and their gifts would be reported to the production address.
  */
-export const payfastEnabled = () => {
+export const payfastConfigured = () => {
   if (process.env.VERCEL_ENV === 'preview') return false
   const { merchantId, merchantKey, passphrase } = credentials()
   return Boolean(merchantId && merchantKey && passphrase)
 }
+
+/** Whether the site offers online giving: released, and PayFast configured. */
+export const payfastEnabled = () => ONLINE_GIVING_RELEASED && payfastConfigured()
 
 const PAYFAST_APEX_HOST = 'fsspx.co.za'
 /** The one origin PayFast is given for production return, cancel and notify URLs. */
