@@ -24,6 +24,7 @@ import * as migration_20261210_120000_liturgical_year_category from './20261210_
 import * as migration_20261210_120100_charnock_posts_10_december from './20261210_120100_charnock_posts_10_december';
 import * as migration_20261210_220500_remove_charnock_material from './20261210_220500_remove_charnock_material';
 import * as migration_20261220_100000_notices_16_30_december from './20261220_100000_notices_16_30_december';
+import * as migration_20261220_140000_mass_times_v3 from './20261220_140000_mass_times_v3';
 
 export const migrations = [
   {
@@ -155,5 +156,10 @@ export const migrations = [
     up: migration_20261220_100000_notices_16_30_december.up,
     down: migration_20261220_100000_notices_16_30_december.down,
     name: '20261220_100000_notices_16_30_december',
+  },
+  {
+    up: migration_20261220_140000_mass_times_v3.up,
+    down: migration_20261220_140000_mass_times_v3.down,
+    name: '20261220_140000_mass_times_v3',
   },
 ];
