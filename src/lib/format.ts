@@ -102,6 +102,35 @@ export const toRoman = (n: number) => {
   return out
 }
 
+export type MassGroup = {
+  key: string
+  day: string
+  /** "24 Dec", or '' when the description carries no date prefix */
+  date: string
+  items: { key: string; time: string; label: string }[]
+}
+
+/**
+ * Groups consecutive Masses of the same day and date ("24 Dec: Low Mass" and
+ * "24 Dec: 1st Mass at Midnight" become one group) so the home page can show a
+ * compact list. The date prefix is stripped from each label. Nothing is dropped.
+ */
+export const groupMasses = (
+  masses: { id?: string | null; day: string; time: string; description?: string | null }[],
+): MassGroup[] => {
+  const groups: MassGroup[] = []
+  masses.forEach((m, i) => {
+    const match = /^(\d{1,2} [A-Za-z]{3,9}):\s*(.*)$/.exec(m.description ?? '')
+    const date = match ? match[1] : ''
+    const label = match ? match[2] : (m.description ?? '')
+    const item = { key: m.id ?? `${m.day}-${m.time}-${i}`, time: m.time, label }
+    const last = groups[groups.length - 1]
+    if (last && last.day === m.day && last.date === date) last.items.push(item)
+    else groups.push({ key: `${m.day}-${date}-${i}`, day: m.day, date, items: [item] })
+  })
+  return groups
+}
+
 export const telHref = (phone: string) => {
   // "+27 (011) …" keeps the trunk 0 in print; the dialled number drops it.
   const digits = phone.replace(/[^\d+]/g, '').replace(/^\+270/, '+27')
