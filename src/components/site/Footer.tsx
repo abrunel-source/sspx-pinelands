@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 import type { MassSchedule, SiteSetting } from '@/payload-types'
-import { telHref } from '@/lib/format'
+import { groupMasses, telHref } from '@/lib/format'
 import { payfastEnabled } from '@/lib/payfast'
 
 /** Opens the giving window once PayFast is connected; otherwise scrolls to the Give section. */
@@ -22,13 +22,16 @@ export const Footer = ({ settings, schedule }: { settings: SiteSetting; schedule
           {settings.suburb}, {settings.city}
         </address>
       </div>
-      <div className="footer-col">
+      <div className="footer-col footer-mass">
         <h2>Holy Mass</h2>
         <ul>
-          {schedule.masses?.map((m) => (
-            <li key={m.id ?? `${m.day}-${m.time}`}>
-              {m.day} {m.time}
-              {m.description && <span className="what"> ({m.description})</span>}
+          {groupMasses(schedule.masses ?? []).map((g) => (
+            <li key={g.key}>
+              <span className="when">
+                {g.day}
+                {g.date && ` ${g.date}`}
+              </span>
+              <span className="what">{g.items.map((it) => `${it.time}${it.label ? ` ${it.label}` : ''}`).join(', ')}</span>
             </li>
           ))}
         </ul>

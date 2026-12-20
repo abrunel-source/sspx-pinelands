@@ -7,7 +7,8 @@ import { ContactForm, EmailSignupForm } from '@/components/site/Forms'
 import { MediaImage } from '@/components/site/MediaImage'
 import { Divider, Hearts, RoseWindow } from '@/components/site/Ornament'
 import { YouTubeEmbed } from '@/components/site/YouTubeEmbed'
-import { CATEGORY_LABELS, formatDate, formatEventWhen, formatFeastDate, telHref, toRoman } from '@/lib/format'
+import { ScrollHint } from '@/components/site/ScrollHint'
+import { CATEGORY_LABELS, formatDate, formatEventWhen, formatFeastDate, groupMasses, telHref, toRoman } from '@/lib/format'
 import {
   getAnnouncementBanner,
   getHomePage,
@@ -66,6 +67,7 @@ export default async function HomePage() {
   const quote = home.quote ?? {}
   const homily = settings.latestHomily
   const masses = schedule.masses ?? []
+  const massGroups = groupMasses(masses)
   const [featuredPost, secondPost] = posts.docs
   const topics = contact.topics?.length ? contact.topics.map((t) => t.label) : DEFAULT_TOPICS
   const address = `${settings.street}, ${settings.suburb}, ${settings.city}`
@@ -118,20 +120,34 @@ export default async function HomePage() {
           <div className="arch hero-card">
             <Hearts size={36} />
             <h2 className="card-label">Holy Mass this week</h2>
-            <ul className="schedule-list">
-              {masses.map((m) => (
-                <li key={m.id}>
-                  <span className="day">{m.day}</span>
-                  <span>{m.time}</span>
-                  {m.description && <span className="what">{m.description}</span>}
-                </li>
-              ))}
-            </ul>
-            {settings.directionsUrl && (
-              <a href={settings.directionsUrl} className="text-link">
-                {settings.street}, {settings.suburb}
-              </a>
-            )}
+            <ScrollHint label={`Holy Mass this week, all ${masses.length} Masses`} hint={`Scroll for all ${masses.length} Masses`}>
+              <ul className="schedule-list">
+                {massGroups.map((g) => (
+                  <li key={g.key}>
+                    <span className="when">
+                      <span className="day">{g.day}</span>
+                      {g.date && <span className="date">{g.date}</span>}
+                    </span>
+                    <span className="times">
+                      {g.items.map((it) => (
+                        <span key={it.key} className="slot">
+                          <span className="time">{it.time}</span>
+                          {it.label && <span className="what">{it.label}</span>}
+                        </span>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </ScrollHint>
+            <div className="card-links">
+              <a href="#mass" className="text-link">Full schedule</a>
+              {settings.directionsUrl && (
+                <a href={settings.directionsUrl} className="text-link">
+                  {settings.street}, {settings.suburb}
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </section>

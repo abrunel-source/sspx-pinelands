@@ -189,4 +189,21 @@ await check('CSV quoting and formula defusing', () => {
   assert.ok(lines[1].endsWith('11 12'))
 })
 
+// ---- home page Mass grouping -----------------------------------------------
+await check('groupMasses merges same-day Masses and keeps all of them', async () => {
+  const { groupMasses } = await import('../src/lib/format')
+  const rows = [
+    { id: 'a', day: 'Thursday', time: '8:00', description: '24 Dec: Low Mass' },
+    { id: 'b', day: 'Thursday', time: '00:00', description: '24 Dec: 1st Mass at Midnight' },
+    { id: 'c', day: 'Sunday', time: '9:00', description: '27 Dec: Sung Mass' },
+    { id: 'd', day: 'Sunday', time: '9:00', description: '' },
+  ]
+  const groups = groupMasses(rows)
+  assert.equal(groups.length, 3)
+  assert.equal(groups[0].items.length, 2)
+  assert.equal(groups[0].date, '24 Dec')
+  assert.equal(groups[0].items[1].label, '1st Mass at Midnight')
+  assert.equal(groups.reduce((n, g) => n + g.items.length, 0), rows.length)
+})
+
 finish()
