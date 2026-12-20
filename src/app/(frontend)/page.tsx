@@ -123,6 +123,7 @@ export default async function HomePage() {
                 <li key={m.id}>
                   <span className="day">{m.day}</span>
                   <span>{m.time}</span>
+                  {m.description && <span className="what">{m.description}</span>}
                 </li>
               ))}
             </ul>
