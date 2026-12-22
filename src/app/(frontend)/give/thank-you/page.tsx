@@ -5,7 +5,7 @@ import { Divider } from '@/components/site/Ornament'
 import { payfastMode } from '@/lib/payfast'
 import { getHomePage } from '@/lib/queries'
 
-export const revalidate = 3600
+export const revalidate = false
 
 export const metadata: Metadata = {
   title: 'Thank you',

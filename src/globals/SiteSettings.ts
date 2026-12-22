@@ -1,7 +1,8 @@
 import type { GlobalConfig } from 'payload'
 
 import { globalAccess } from '../access/permissions'
-import { revalidateSite } from '../hooks/revalidate'
+import { revalidateGlobal } from '../hooks/revalidate'
+import { TAGS } from '../lib/tags'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -11,7 +12,7 @@ export const SiteSettings: GlobalConfig = {
     description: 'Contact details and links used in the header, footer and contact section.',
   },
   access: globalAccess('site-settings'),
-  hooks: { afterChange: [revalidateSite] },
+  hooks: { afterChange: [revalidateGlobal(TAGS.siteSettings)] },
   fields: [
     {
       type: 'tabs',

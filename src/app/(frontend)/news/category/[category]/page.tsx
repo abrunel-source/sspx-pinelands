@@ -7,7 +7,7 @@ import { CATEGORY_LABELS } from '@/lib/format'
 import { getNavCategories, getPosts } from '@/lib/queries'
 import type { Post } from '@/payload-types'
 
-export const revalidate = 3600
+export const revalidate = false
 export const dynamicParams = true
 
 type Props = { params: Promise<{ category: string }> }

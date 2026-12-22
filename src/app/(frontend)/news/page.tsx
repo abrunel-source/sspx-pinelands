@@ -4,7 +4,8 @@ import { CategoryNav, NewsList } from '@/components/site/NewsList'
 import { Divider } from '@/components/site/Ornament'
 import { getNavCategories, getPosts } from '@/lib/queries'
 
-export const revalidate = 3600
+// Cached indefinitely; refreshed only when a post is published or deleted (src/hooks/revalidate.ts).
+export const revalidate = false
 
 export const metadata: Metadata = {
   title: 'News & reading',

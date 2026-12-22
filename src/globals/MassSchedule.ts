@@ -1,7 +1,8 @@
 import type { GlobalConfig } from 'payload'
 
 import { enforceGlobalPublish, globalAccess } from '../access/permissions'
-import { revalidateSite } from '../hooks/revalidate'
+import { revalidateGlobal } from '../hooks/revalidate'
+import { TAGS } from '../lib/tags'
 import { previewPath } from '../lib/url'
 
 export const MassSchedule: GlobalConfig = {
@@ -15,7 +16,7 @@ export const MassSchedule: GlobalConfig = {
   access: globalAccess('mass-schedule'),
   hooks: {
     beforeChange: [enforceGlobalPublish('mass-schedule')],
-    afterChange: [revalidateSite],
+    afterChange: [revalidateGlobal(TAGS.massSchedule)],
   },
   versions: { drafts: { autosave: { interval: 800 } }, max: 30 },
   fields: [

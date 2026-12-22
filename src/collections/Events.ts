@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { collectionAccess, enforceCollectionPublish } from '../access/permissions'
 import { createdByField } from '../fields/createdBy'
 import { revalidateHome, revalidateHomeDelete } from '../hooks/revalidate'
+import { TAGS } from '../lib/tags'
 import { previewPath } from '../lib/url'
 
 export const Events: CollectionConfig = {
@@ -54,8 +55,8 @@ export const Events: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [enforceCollectionPublish('events')],
-    afterChange: [revalidateHome],
-    afterDelete: [revalidateHomeDelete],
+    afterChange: [revalidateHome(TAGS.events)],
+    afterDelete: [revalidateHomeDelete(TAGS.events)],
   },
   versions: {
     drafts: { autosave: { interval: 800 } },

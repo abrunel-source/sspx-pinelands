@@ -21,7 +21,9 @@ import {
 import { payfastEnabled, payfastMode } from '@/lib/payfast'
 import { getServerSideURL } from '@/lib/url'
 
-export const revalidate = 3600
+// Cached indefinitely: refreshed only when an editor publishes (src/hooks/revalidate.ts) and daily by
+// /cron/daily, so visitors and bots never wake the database.
+export const revalidate = false
 
 export async function generateMetadata(): Promise<Metadata> {
   const home = await getHomePage()

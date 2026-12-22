@@ -11,7 +11,8 @@ import { getPayloadClient } from '@/lib/payload'
 import { getPostBySlug } from '@/lib/queries'
 import type { Media } from '@/payload-types'
 
-export const revalidate = 3600
+// Cached indefinitely; refreshed only when a post is published or deleted (src/hooks/revalidate.ts).
+export const revalidate = false
 
 type Props = { params: Promise<{ slug: string }> }
 
