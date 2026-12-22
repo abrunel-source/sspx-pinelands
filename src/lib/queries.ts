@@ -4,6 +4,7 @@ import { cache } from 'react'
 
 import type { AnnouncementBanner, Event, Feast, HomePage, MassSchedule, Post, SiteSetting } from '@/payload-types'
 
+import { CATEGORY_LABELS } from './format'
 import { getPayloadClient } from './payload'
 import { TAGS } from './tags'
 
@@ -26,7 +27,7 @@ const fetchSiteSettings = unstable_cache(
     return payload.findGlobal({ slug: 'site-settings', depth: 0 })
   },
   ['site-settings'],
-  { tags: [TAGS.siteSettings] },
+  { tags: [TAGS.siteSettings], revalidate: false },
 )
 
 export const getSiteSettings = cache(async (): Promise<SiteSetting> => fetchSiteSettings())
@@ -37,6 +38,7 @@ const fetchMassSchedule = async (draft: boolean): Promise<MassSchedule> => {
 }
 const fetchMassSchedulePublished = unstable_cache(() => fetchMassSchedule(false), ['mass-schedule'], {
   tags: [TAGS.massSchedule],
+  revalidate: false,
 })
 
 export const getMassSchedule = cache(async (): Promise<MassSchedule> =>
@@ -47,7 +49,10 @@ const fetchHomePage = async (draft: boolean): Promise<HomePage> => {
   const payload = await getPayloadClient()
   return payload.findGlobal({ slug: 'home-page', depth: 1, draft })
 }
-const fetchHomePagePublished = unstable_cache(() => fetchHomePage(false), ['home-page'], { tags: [TAGS.homePage] })
+const fetchHomePagePublished = unstable_cache(() => fetchHomePage(false), ['home-page'], {
+  tags: [TAGS.homePage],
+  revalidate: false,
+})
 
 export const getHomePage = cache(async (): Promise<HomePage> =>
   (await isDraft()) ? fetchHomePage(true) : fetchHomePagePublished(),
@@ -59,7 +64,7 @@ const fetchAnnouncementBanner = unstable_cache(
     return payload.findGlobal({ slug: 'announcement-banner', depth: 1 })
   },
   ['announcement-banner'],
-  { tags: [TAGS.announcementBanner] },
+  { tags: [TAGS.announcementBanner], revalidate: false },
 )
 
 export const getAnnouncementBanner = cache(async (): Promise<AnnouncementBanner> => fetchAnnouncementBanner())
@@ -85,7 +90,7 @@ const fetchNextEvent = async (draft: boolean): Promise<Event | null> => {
 const fetchNextEventPublished = unstable_cache(
   (_day: string) => fetchNextEvent(false),
   ['next-event'],
-  { tags: [TAGS.events] },
+  { tags: [TAGS.events], revalidate: false },
 )
 
 export const getNextEvent = cache(async (): Promise<Event | null> =>
@@ -93,7 +98,7 @@ export const getNextEvent = cache(async (): Promise<Event | null> =>
 )
 
 const fetchPosts = unstable_cache(
-  async (limit: number, page: number) => {
+  async (limit: number, page: number, category?: Post['category']) => {
     const payload = await getPayloadClient()
     return payload.find({
       collection: 'posts',
@@ -101,7 +106,9 @@ const fetchPosts = unstable_cache(
       limit,
       page,
       sort: '-publishedAt',
-      where: { _status: { equals: 'published' } },
+      where: category
+        ? { and: [{ _status: { equals: 'published' } }, { category: { equals: category } }] }
+        : { _status: { equals: 'published' } },
       select: {
         title: true,
         slug: true,
@@ -114,12 +121,36 @@ const fetchPosts = unstable_cache(
     })
   },
   ['posts'],
-  { tags: [TAGS.posts] },
+  { tags: [TAGS.posts], revalidate: false },
 )
 
-export const getPosts = cache(async ({ limit = 12, page = 1 }: { limit?: number; page?: number } = {}) =>
-  fetchPosts(limit, page),
+export const getPosts = cache(
+  async ({ limit = 12, page = 1, category }: { limit?: number; page?: number; category?: Post['category'] } = {}) =>
+    fetchPosts(limit, page, category),
 )
+
+/** Categories that are only offered while they have published posts. */
+const HIDDEN_WHEN_EMPTY = ['liturgical-year'] as const
+
+const fetchNavCategories = unstable_cache(
+  async (): Promise<string[]> => {
+    const payload = await getPayloadClient()
+    const hidden: string[] = []
+    for (const category of HIDDEN_WHEN_EMPTY) {
+      const { totalDocs } = await payload.count({
+        collection: 'posts',
+        where: { and: [{ _status: { equals: 'published' } }, { category: { equals: category } }] },
+      })
+      if (totalDocs === 0) hidden.push(category)
+    }
+    return Object.keys(CATEGORY_LABELS).filter((c) => !hidden.includes(c))
+  },
+  ['nav-categories'],
+  { tags: [TAGS.posts], revalidate: false },
+)
+
+/** The categories to list in the news navigation: all, minus the empty hidden-when-empty ones. */
+export const getNavCategories = cache(async (): Promise<string[]> => fetchNavCategories())
 
 const fetchPostBySlug = async (slug: string, draft: boolean): Promise<Post | null> => {
   const payload = await getPayloadClient()
@@ -136,6 +167,7 @@ const fetchPostBySlug = async (slug: string, draft: boolean): Promise<Post | nul
 }
 const fetchPostBySlugPublished = unstable_cache((slug: string) => fetchPostBySlug(slug, false), ['post-by-slug'], {
   tags: [TAGS.posts],
+  revalidate: false,
 })
 
 export const getPostBySlug = cache(async (slug: string): Promise<Post | null> =>
@@ -156,7 +188,7 @@ const fetchUpcomingFeasts = unstable_cache(
     return docs
   },
   ['upcoming-feasts'],
-  { tags: [TAGS.feasts] },
+  { tags: [TAGS.feasts], revalidate: false },
 )
 
 export const getUpcomingFeasts = cache(async (limit = 4): Promise<Feast[]> =>

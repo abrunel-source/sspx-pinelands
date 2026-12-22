@@ -2,8 +2,12 @@ import Link from 'next/link'
 
 import type { MassSchedule, SiteSetting } from '@/payload-types'
 import { telHref } from '@/lib/format'
+import { payfastEnabled } from '@/lib/payfast'
 
 import { NavToggle } from './NavToggle'
+
+/** Opens the giving window once PayFast is connected; otherwise scrolls to the Give section. */
+const giveHref = () => (payfastEnabled() ? '/#donate' : '/#give')
 
 export const NAV = [
   { href: '/#mass', label: 'Mass' },
@@ -73,7 +77,7 @@ export const Header = ({ settings, schedule }: { settings: SiteSetting; schedule
                 </li>
               ))}
               <li>
-                <Link href="/#give" className="nav-give">
+                <Link href={giveHref()} className="nav-give">
                   Give
                 </Link>
               </li>

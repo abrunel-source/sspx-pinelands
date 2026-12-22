@@ -48,6 +48,7 @@ export const revalidatePost: CollectionAfterChangeHook = ({ doc, previousDoc, re
     safeExpireTags([TAGS.posts])
     safeRevalidate('/')
     safeRevalidate('/news')
+    safeRevalidate('/news/category/[category]', 'page')
     safeRevalidate(`/news/${doc.slug}`)
     safeRevalidate('/sitemap.xml')
     if (previousDoc?.slug && previousDoc.slug !== doc.slug) safeRevalidate(`/news/${previousDoc.slug}`)
@@ -60,6 +61,7 @@ export const revalidatePostDelete: CollectionAfterDeleteHook = ({ doc, req }) =>
   safeExpireTags([TAGS.posts])
   safeRevalidate('/')
   safeRevalidate('/news')
+  safeRevalidate('/news/category/[category]', 'page')
   safeRevalidate(`/news/${doc?.slug}`)
   safeRevalidate('/sitemap.xml')
   return doc

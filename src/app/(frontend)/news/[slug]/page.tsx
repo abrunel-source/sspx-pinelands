@@ -11,8 +11,8 @@ import { getPayloadClient } from '@/lib/payload'
 import { getPostBySlug } from '@/lib/queries'
 import type { Media } from '@/payload-types'
 
-// Refreshed on demand when a post is saved (src/hooks/revalidate.ts); the week is only a safety net.
-export const revalidate = 604800
+// Cached indefinitely; refreshed only when a post is published or deleted (src/hooks/revalidate.ts).
+export const revalidate = false
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -37,7 +37,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const post = await getPostBySlug(decodeURIComponent(slug))
   if (!post) return {}
-  const image = typeof post.meta?.image === 'object' ? post.meta?.image : typeof post.coverImage === 'object' ? post.coverImage : null
+  // The share image is the post's own first picture (typeof null is 'object', so test the value itself).
+  const pick = (m: unknown) => (m && typeof m === 'object' ? (m as Media) : null)
+  const image = pick(post.meta?.image) ?? pick(post.coverImage)
   return {
     title: post.meta?.title ? { absolute: post.meta.title } : post.title,
     description: post.meta?.description || post.excerpt || undefined,
@@ -95,6 +97,7 @@ export default async function PostPage({ params }: Props) {
             {cover && (
               <figure className="article-cover" style={{ width: coverWidth(cover) }}>
                 <MediaImage media={cover} sizes="(max-width: 760px) 100vw, 720px" priority />
+                {cover.caption && <figcaption>{cover.caption}</figcaption>}
               </figure>
             )}
             <div className="prose">

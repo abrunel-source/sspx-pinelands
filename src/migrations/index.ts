@@ -18,6 +18,14 @@ import * as migration_20261119_090000_notices_retreat from './20261119_090000_no
 import * as migration_20261128_150000_notices_4_9_december from './20261128_150000_notices_4_9_december';
 import * as migration_20261205_090000_notices_update_5_december from './20261205_090000_notices_update_5_december';
 import * as migration_20261205_120000_contact_and_retreat_line from './20261205_120000_contact_and_retreat_line';
+import * as migration_20261210_083127_payfast_donations from './20261210_083127_payfast_donations';
+import * as migration_20261210_085551_payfast_golive from './20261210_085551_payfast_golive';
+import * as migration_20261210_120000_liturgical_year_category from './20261210_120000_liturgical_year_category';
+import * as migration_20261210_120100_charnock_posts_10_december from './20261210_120100_charnock_posts_10_december';
+import * as migration_20261210_220500_remove_charnock_material from './20261210_220500_remove_charnock_material';
+import * as migration_20261220_100000_notices_16_30_december from './20261220_100000_notices_16_30_december';
+import * as migration_20261220_140000_mass_times_v3 from './20261220_140000_mass_times_v3';
+import * as migration_20261220_160000_home_mass_schedule_christmas_week from './20261220_160000_home_mass_schedule_christmas_week';
 
 export const migrations = [
   {
@@ -119,5 +127,45 @@ export const migrations = [
     up: migration_20261205_120000_contact_and_retreat_line.up,
     down: migration_20261205_120000_contact_and_retreat_line.down,
     name: '20261205_120000_contact_and_retreat_line',
+  },
+  {
+    up: migration_20261210_083127_payfast_donations.up,
+    down: migration_20261210_083127_payfast_donations.down,
+    name: '20261210_083127_payfast_donations',
+  },
+  {
+    up: migration_20261210_085551_payfast_golive.up,
+    down: migration_20261210_085551_payfast_golive.down,
+    name: '20261210_085551_payfast_golive',
+  },
+  {
+    up: migration_20261210_120000_liturgical_year_category.up,
+    down: migration_20261210_120000_liturgical_year_category.down,
+    name: '20261210_120000_liturgical_year_category',
+  },
+  {
+    up: migration_20261210_120100_charnock_posts_10_december.up,
+    down: migration_20261210_120100_charnock_posts_10_december.down,
+    name: '20261210_120100_charnock_posts_10_december',
+  },
+  {
+    up: migration_20261210_220500_remove_charnock_material.up,
+    down: migration_20261210_220500_remove_charnock_material.down,
+    name: '20261210_220500_remove_charnock_material',
+  },
+  {
+    up: migration_20261220_100000_notices_16_30_december.up,
+    down: migration_20261220_100000_notices_16_30_december.down,
+    name: '20261220_100000_notices_16_30_december',
+  },
+  {
+    up: migration_20261220_140000_mass_times_v3.up,
+    down: migration_20261220_140000_mass_times_v3.down,
+    name: '20261220_140000_mass_times_v3',
+  },
+  {
+    up: migration_20261220_160000_home_mass_schedule_christmas_week.up,
+    down: migration_20261220_160000_home_mass_schedule_christmas_week.down,
+    name: '20261220_160000_home_mass_schedule_christmas_week',
   },
 ];

@@ -2,11 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { AnnouncementBanner } from '@/components/site/AnnouncementBanner'
+import { DonateDialog } from '@/components/site/DonateDialog'
 import { ContactForm, EmailSignupForm } from '@/components/site/Forms'
 import { MediaImage } from '@/components/site/MediaImage'
 import { Divider, Hearts, RoseWindow } from '@/components/site/Ornament'
 import { YouTubeEmbed } from '@/components/site/YouTubeEmbed'
-import { CATEGORY_LABELS, formatDate, formatEventWhen, formatFeastDate, telHref, toRoman } from '@/lib/format'
+import { ScrollHint } from '@/components/site/ScrollHint'
+import { CATEGORY_LABELS, formatDate, formatEventWhen, formatFeastDate, groupMasses, telHref, toRoman } from '@/lib/format'
 import {
   getAnnouncementBanner,
   getHomePage,
@@ -16,15 +18,16 @@ import {
   getSiteSettings,
   getUpcomingFeasts,
 } from '@/lib/queries'
+import { payfastEnabled, payfastMode } from '@/lib/payfast'
 import { getServerSideURL } from '@/lib/url'
 
-// Refreshed on demand when an editor saves (src/hooks/revalidate.ts) and daily by /cron/daily;
-// the week is only a safety net, so visitors and bots never wake the database.
-export const revalidate = 604800
+// Cached indefinitely: refreshed only when an editor publishes (src/hooks/revalidate.ts) and daily by
+// /cron/daily, so visitors and bots never wake the database.
+export const revalidate = false
 
 export async function generateMetadata(): Promise<Metadata> {
   const home = await getHomePage()
-  const image = typeof home.meta?.image === 'object' ? home.meta?.image : null
+  const image = home.meta?.image && typeof home.meta.image === 'object' ? home.meta.image : null
   return {
     title: home.meta?.title ? { absolute: home.meta.title } : undefined,
     description: home.meta?.description || undefined,
@@ -66,6 +69,7 @@ export default async function HomePage() {
   const quote = home.quote ?? {}
   const homily = settings.latestHomily
   const masses = schedule.masses ?? []
+  const massGroups = groupMasses(masses)
   const [featuredPost, secondPost] = posts.docs
   const topics = contact.topics?.length ? contact.topics.map((t) => t.label) : DEFAULT_TOPICS
   const address = `${settings.street}, ${settings.suburb}, ${settings.city}`
@@ -118,19 +122,34 @@ export default async function HomePage() {
           <div className="arch hero-card">
             <Hearts size={36} />
             <h2 className="card-label">Holy Mass this week</h2>
-            <ul className="schedule-list">
-              {masses.map((m) => (
-                <li key={m.id}>
-                  <span className="day">{m.day}</span>
-                  <span>{m.time}</span>
-                </li>
-              ))}
-            </ul>
-            {settings.directionsUrl && (
-              <a href={settings.directionsUrl} className="text-link">
-                {settings.street}, {settings.suburb}
-              </a>
-            )}
+            <ScrollHint label={`Holy Mass this week, all ${masses.length} Masses`} hint={`Scroll for all ${masses.length} Masses`}>
+              <ul className="schedule-list">
+                {massGroups.map((g) => (
+                  <li key={g.key}>
+                    <span className="when">
+                      <span className="day">{g.day}</span>
+                      {g.date && <span className="date">{g.date}</span>}
+                    </span>
+                    <span className="times">
+                      {g.items.map((it) => (
+                        <span key={it.key} className="slot">
+                          <span className="time">{it.time}</span>
+                          {it.label && <span className="what">{it.label}</span>}
+                        </span>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </ScrollHint>
+            <div className="card-links">
+              <a href="#mass" className="text-link">Full schedule</a>
+              {settings.directionsUrl && (
+                <a href={settings.directionsUrl} className="text-link">
+                  {settings.street}, {settings.suburb}
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -483,7 +502,20 @@ export default async function HomePage() {
           <h2 id="give-heading">{give.heading}</h2>
           <Divider light />
           {give.text && <p>{give.text}</p>}
-          {give.buttonUrl ? (
+          {payfastEnabled() ? (
+            <>
+            {/* Anchor for /#donate links, which also open the giving window. */}
+            <span id="donate" />
+            <DonateDialog
+              buttonLabel={give.buttonLabel || 'Give online'}
+              amounts={(give.amounts ?? []).map((a) => a.value).filter((v) => v > 0)}
+              defaultAmount={give.defaultAmount}
+              intro={give.dialogIntro}
+              thankYou={give.thankYou}
+              sandbox={payfastMode() === 'sandbox'}
+            />
+            </>
+          ) : give.buttonUrl ? (
             <a href={give.buttonUrl} className="btn btn-gold">{give.buttonLabel || 'Give online'}</a>
           ) : (
             <span className="status">{give.comingSoonText || 'Online giving coming soon'}</span>

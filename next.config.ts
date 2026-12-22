@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: '/sitemap.xml',
+        headers: [{ key: 'Cache-Control', value: 'public, s-maxage=31536000, stale-while-revalidate=86400' }],
+      },
+      {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },

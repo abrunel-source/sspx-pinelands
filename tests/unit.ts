@@ -1,0 +1,209 @@
+// Run with: npm run test:unit  (no database or network needed)
+import { createHash } from 'node:crypto'
+
+import { assert, check, finish } from './harness'
+
+// Fake, obviously non-secret values built at run time.
+process.env.PAYFAST_MERCHANT_ID = '10000100'
+process.env.PAYFAST_MERCHANT_KEY = 'merchant-key-for-tests'
+process.env.PAYFAST_PASSPHRASE = 'pass phrase&test'
+process.env.PAYFAST_MODE = 'sandbox'
+process.env.NEXT_PUBLIC_SERVER_URL = 'https://fsspx.co.za/'
+
+const giving = await import('../src/lib/giving')
+const pf = await import('../src/lib/payfast')
+const csv = await import('../src/lib/donations-csv')
+const mail = await import('../src/lib/donation-mail')
+
+const md5 = (s: string) => createHash('md5').update(s).digest('hex')
+
+// ---- validation (item 7) ----------------------------------------------------
+const good = { amount: '250', frequency: 'monthly', firstName: 'Mary', lastName: 'Smith', email: 'Mary@Example.com' }
+await check('valid gift passes and is normalised', () => {
+  const r = giving.validateGift(good)
+  assert.ok(r.ok)
+  if (r.ok) assert.deepEqual(r.gift, { amount: 250, frequency: 'monthly', firstName: 'Mary', lastName: 'Smith', email: 'mary@example.com' })
+})
+await check('amount: minimum, maximum, decimals, junk', () => {
+  const bad = (amount: unknown) => !giving.validateGift({ ...good, amount }).ok
+  assert.ok(bad('9.99'))
+  assert.ok(bad('100000.01'))
+  assert.ok(bad('10.123'))
+  assert.ok(bad('-50'))
+  assert.ok(bad('1e3'))
+  assert.ok(bad('NaN'))
+  assert.ok(bad(''))
+  assert.ok(bad(undefined))
+  assert.ok(bad('12.5.5'))
+  assert.ok(!bad('10'))
+  assert.ok(!bad('100000'))
+  assert.ok(!bad('R 1 000,50'))
+})
+await check('frequency must be exactly monthly: once-off and anything else is rejected', () => {
+  for (const frequency of ['once', 'weekly', 'Monthly', ' monthly', '', undefined, null, 1, ['monthly']]) {
+    const r = giving.validateGift({ ...good, frequency })
+    assert.ok(!r.ok, String(frequency))
+    if (!r.ok) assert.ok(r.errors.frequency)
+  }
+  assert.ok(giving.validateGift({ ...good, frequency: 'monthly' }).ok)
+})
+await check('name and email are checked', () => {
+  assert.ok(!giving.validateGift({ ...good, firstName: '  ' }).ok)
+  assert.ok(!giving.validateGift({ ...good, firstName: '<script>' }).ok)
+  assert.ok(!giving.validateGift({ ...good, email: 'a@b' }).ok)
+  assert.ok(!giving.validateGift({ ...good, email: 'a b@c.com' }).ok)
+  assert.ok(!giving.validateGift({ ...good, email: 'a@c.com,d@e.com' }).ok)
+  assert.ok(!giving.validateGift({ ...good, email: 123 }).ok)
+})
+
+// ---- signatures (the PayFast algorithm) ---------------------------------------
+await check('pfEncode matches PHP urlencode', () => {
+  assert.equal(pf.pfEncode('a b&c/d~e(f)!'), 'a+b%26c%2Fd%7Ee%28f%29%21')
+})
+await check('checkout signature = md5 of ordered encoded fields + passphrase', () => {
+  const fields = { merchant_id: '10000100', merchant_key: 'merchant-key-for-tests', amount: '250.00', item_name: 'Gift', return_url: 'https://fsspx.co.za/x' }
+  // Order is PayFast's field order, not alphabetical.
+  const expected = md5(
+    'merchant_id=10000100&merchant_key=merchant-key-for-tests&return_url=https%3A%2F%2Ffsspx.co.za%2Fx&amount=250.00&item_name=Gift&passphrase=pass+phrase%26test',
+  )
+  assert.equal(pf.checkoutSignature(fields), expected)
+})
+await check('signCheckout appends signature last and omits blanks', () => {
+  const pairs = pf.signCheckout({ amount: '10.00', item_name: 'x', name_last: '' })
+  assert.equal(pairs.at(-1)![0], 'signature')
+  assert.ok(!pairs.some(([k]) => k === 'name_last'))
+})
+const itnBody = (pairs: [string, string][]) => {
+  const signed = pairs.map(([k, v]) => `${k}=${pf.pfEncode(v)}`).join('&')
+  return `${signed}&signature=${md5(`${signed}&passphrase=${pf.pfEncode(process.env.PAYFAST_PASSPHRASE!)}`)}`
+}
+await check('ITN signature: valid, tampered, missing', () => {
+  const body = itnBody([['m_payment_id', 'G1'], ['payment_status', 'COMPLETE'], ['amount_gross', '250.00']])
+  assert.ok(pf.validNotificationSignature(pf.parseNotification(body)))
+  assert.ok(!pf.validNotificationSignature(pf.parseNotification(body.replace('250.00', '999.00'))))
+  assert.ok(!pf.validNotificationSignature(pf.parseNotification('m_payment_id=G1&payment_status=COMPLETE')))
+})
+await check('parseNotification tolerates malformed escapes and = in values', () => {
+  const n = pf.parseNotification('a=%E0%A4%A&b=x=y&c')
+  assert.equal(n.data.b, 'x=y')
+  assert.equal(n.data.c, '')
+})
+
+// ---- return/notify URLs (item 5) ----------------------------------------------
+await check('site URL is the canonical https www production domain', () => {
+  assert.equal(pf.payfastSiteURL('live'), 'https://www.fsspx.co.za')
+  // apex setting, www setting and a trailing slash all give the same canonical origin
+  process.env.NEXT_PUBLIC_SERVER_URL = 'https://www.fsspx.co.za/'
+  assert.equal(pf.payfastSiteURL('live'), 'https://www.fsspx.co.za')
+  process.env.NEXT_PUBLIC_SERVER_URL = 'https://fsspx.co.za/'
+})
+await check('notify_url is exactly the canonical www address in production', () => {
+  const site = pf.payfastSiteURL('live')
+  assert.equal(`${site}/payfast/notify`, 'https://www.fsspx.co.za/payfast/notify')
+  assert.equal(pf.PAYFAST_CANONICAL_ORIGIN, 'https://www.fsspx.co.za')
+})
+await check('site URL refuses vercel preview hosts and http (live)', () => {
+  process.env.NEXT_PUBLIC_SERVER_URL = 'https://sspx-pinelands-git-x.vercel.app'
+  assert.equal(pf.payfastSiteURL('live'), null)
+  process.env.NEXT_PUBLIC_SERVER_URL = 'http://fsspx.co.za'
+  assert.equal(pf.payfastSiteURL('live'), null)
+  process.env.NEXT_PUBLIC_SERVER_URL = 'http://localhost:3000'
+  assert.equal(pf.payfastSiteURL('live'), null)
+  assert.equal(pf.payfastSiteURL('sandbox'), 'http://localhost:3000')
+  process.env.NEXT_PUBLIC_SERVER_URL = 'https://fsspx.co.za'
+})
+await check('online giving stays off while it is not released, even with all three credentials set', () => {
+  assert.equal(pf.ONLINE_GIVING_RELEASED, false)
+  assert.ok(process.env.PAYFAST_MERCHANT_ID && process.env.PAYFAST_MERCHANT_KEY && process.env.PAYFAST_PASSPHRASE)
+  delete process.env.VERCEL_ENV
+  assert.equal(pf.payfastEnabled(), false)
+  process.env.VERCEL_ENV = 'production'
+  assert.equal(pf.payfastEnabled(), false)
+  delete process.env.VERCEL_ENV
+})
+await check('giving credentials are still checked: off on a Vercel Preview and without credentials', () => {
+  assert.equal(pf.payfastConfigured(), true)
+  process.env.VERCEL_ENV = 'preview'
+  assert.equal(pf.payfastConfigured(), false)
+  delete process.env.VERCEL_ENV
+  const key = process.env.PAYFAST_MERCHANT_KEY
+  process.env.PAYFAST_MERCHANT_KEY = ''
+  assert.equal(pf.payfastConfigured(), false)
+  process.env.PAYFAST_MERCHANT_KEY = key
+})
+await check('payment outcomes', () => {
+  assert.equal(pf.paymentOutcome('COMPLETE'), 'complete')
+  assert.equal(pf.paymentOutcome('FAILED'), 'failed')
+  assert.equal(pf.paymentOutcome('PENDING'), 'pending')
+  assert.equal(pf.paymentOutcome('CANCELLED'), 'cancelled')
+  assert.equal(pf.paymentOutcome('weird'), 'unknown')
+})
+await check('manage-subscription link uses the matching PayFast host', () => {
+  assert.equal(pf.manageSubscriptionURL('tok', 'https://x.y/z', 'live'), 'https://www.payfast.co.za/eng/recurring/update/tok?return=https%3A%2F%2Fx.y%2Fz')
+  assert.ok(pf.manageSubscriptionURL('tok', 'https://x.y/z', 'sandbox').startsWith('https://sandbox.payfast.co.za/'))
+})
+
+// ---- alert recipient (item 3) --------------------------------------------------
+await check('alert recipient: CMS field, then env, then forms address', () => {
+  delete process.env.DONATIONS_ALERT_EMAIL
+  assert.equal(mail.alertRecipient({ formsRecipient: 'forms@example.test' }), 'forms@example.test')
+  process.env.DONATIONS_ALERT_EMAIL = 'env@example.test'
+  assert.equal(mail.alertRecipient({ formsRecipient: 'forms@example.test' }), 'env@example.test')
+  assert.equal(mail.alertRecipient({ formsRecipient: 'forms@example.test', donationsRecipient: ' cms@example.test ' }), 'cms@example.test')
+  delete process.env.DONATIONS_ALERT_EMAIL
+})
+
+// ---- emails (items 1, 2) -------------------------------------------------------
+const donation = {
+  id: 7, reference: 'G20261210-ABCD1234', frequency: 'monthly', amount: 250, name: 'Mary <b>Smith', email: 'm@example.test',
+  mode: 'sandbox', status: 'active', updatedAt: '', createdAt: '',
+} as never
+await check('donor thank-you: escapes, mentions receipt, has manage link for monthly', () => {
+  const m = mail.donorThanks(donation, 250, 'tok-1')
+  assert.ok(m.html.includes('manage my monthly gift'))
+  assert.ok(m.html.includes('sandbox.payfast.co.za/eng/recurring/update/tok-1'))
+  assert.ok(!m.html.includes('<b>Smith'))
+  assert.ok(m.html.includes('not a tax certificate'))
+  assert.ok(m.subject.includes('(test)'))
+})
+await check('donor thank-you without a token still gives cancel instructions', () => {
+  const m = mail.donorThanks(donation, 250, null)
+  assert.ok(m.html.includes('link in your PayFast email'))
+})
+await check('chapel alerts per kind', () => {
+  for (const kind of ['new', 'cancelled', 'failed', 'pending'] as const) assert.ok(mail.chapelAlert(donation, kind, 250).subject.length > 5)
+  assert.ok(mail.chapelAlert(donation, 'failed').subject.includes('FAILED'))
+})
+
+// ---- CSV (item 9) --------------------------------------------------------------
+await check('CSV quoting and formula defusing', () => {
+  assert.equal(csv.csvCell('a,b'), '"a,b"')
+  assert.equal(csv.csvCell('say "hi"'), '"say ""hi"""')
+  assert.equal(csv.csvCell('=1+1'), "'=1+1")
+  assert.equal(csv.csvCell('-5'), "'-5")
+  assert.equal(csv.csvCell(null), '')
+  const out = csv.donationsToCsv([{ createdAt: '2026-12-10T08:00:00Z', reference: 'G1', name: '=cmd', email: 'a@b.co', frequency: 'once', amount: 100, totalReceived: 100, status: 'paid', mode: 'live', payments: [{ pfPaymentId: '11' }, { pfPaymentId: '12' }] }])
+  const lines = out.trim().split('\r\n')
+  assert.equal(lines.length, 2)
+  assert.ok(lines[1].includes("'=cmd"))
+  assert.ok(lines[1].endsWith('11 12'))
+})
+
+// ---- home page Mass grouping -----------------------------------------------
+await check('groupMasses merges same-day Masses and keeps all of them', async () => {
+  const { groupMasses } = await import('../src/lib/format')
+  const rows = [
+    { id: 'a', day: 'Thursday', time: '8:00', description: '24 Dec: Low Mass' },
+    { id: 'b', day: 'Thursday', time: '00:00', description: '24 Dec: 1st Mass at Midnight' },
+    { id: 'c', day: 'Sunday', time: '9:00', description: '27 Dec: Sung Mass' },
+    { id: 'd', day: 'Sunday', time: '9:00', description: '' },
+  ]
+  const groups = groupMasses(rows)
+  assert.equal(groups.length, 3)
+  assert.equal(groups[0].items.length, 2)
+  assert.equal(groups[0].date, '24 Dec')
+  assert.equal(groups[0].items[1].label, '1st Mass at Midnight')
+  assert.equal(groups.reduce((n, g) => n + g.items.length, 0), rows.length)
+})
+
+finish()

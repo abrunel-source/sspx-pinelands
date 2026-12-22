@@ -64,6 +64,7 @@ export const Posts: CollectionConfig = {
         { label: 'Reading', value: 'reading' },
         { label: 'Sermon', value: 'sermon' },
         { label: 'Parish life', value: 'parish-life' },
+        { label: 'The Liturgical Year', value: 'liturgical-year' },
       ],
     },
     {

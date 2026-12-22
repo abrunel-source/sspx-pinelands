@@ -5,8 +5,8 @@ import { getPayloadClient } from '@/lib/payload'
 import { TAGS } from '@/lib/tags'
 import { getServerSideURL } from '@/lib/url'
 
-// Refreshed on demand when a post is saved (src/hooks/revalidate.ts); the week is only a safety net.
-export const revalidate = 604800
+// Cached indefinitely; refreshed only when a post is published or deleted (src/hooks/revalidate.ts).
+export const revalidate = false
 
 const getPublishedSlugs = unstable_cache(
   async () => {
@@ -21,7 +21,7 @@ const getPublishedSlugs = unstable_cache(
     return docs.map((d) => ({ slug: d.slug, updatedAt: d.updatedAt }))
   },
   ['sitemap-posts'],
-  { tags: [TAGS.posts] },
+  { tags: [TAGS.posts], revalidate: false },
 )
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

@@ -1,6 +1,7 @@
 import type { HomePage, MassSchedule, Role } from '@/payload-types'
 
-import { FIRST_FRIDAYS_TEXT, MASS_INTRO, MASS_TIMES } from './november-2026'
+import { CHRISTMAS_WEEK_MASS_TIMES } from './december-2026'
+import { FIRST_FRIDAYS_TEXT, MASS_INTRO } from './november-2026'
 
 type Perms = NonNullable<Role['permissions']>
 
@@ -39,6 +40,7 @@ export const roles: Omit<Role, 'id' | 'createdAt' | 'updatedAt'>[] = [
       feasts: { read: true, create: true, update: true, delete: true },
       media: { read: true, create: true, update: true, delete: true },
       formSubmissions: { read: true, update: true, delete: true },
+      donations: { read: true, update: true },
       homePage: { read: true, update: true, publish: true },
       massSchedule: { read: true, update: true, publish: true },
       siteSettings: { read: true, update: true },
@@ -82,7 +84,7 @@ export const roles: Omit<Role, 'id' | 'createdAt' | 'updatedAt'>[] = [
 // --- Mass schedule ---------------------------------------------------------
 
 export const massSchedule: Partial<MassSchedule> = {
-  masses: MASS_TIMES,
+  masses: CHRISTMAS_WEEK_MASS_TIMES,
   intro: MASS_INTRO,
   specialNote: { title: 'First Fridays & First Saturdays:', text: FIRST_FRIDAYS_TEXT },
 }
