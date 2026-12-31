@@ -16,7 +16,7 @@ const TITLE = 'The Saint Andrew Society'
 export async function generateMetadata(): Promise<Metadata> {
   const society = await getSaintAndrewSociety()
   if (!society) return {}
-  const image =society.meta?.image && typeof society.meta.image === 'object' ? society.meta.image : null
+  const image = society.meta?.image && typeof society.meta.image === 'object' ? society.meta.image : null
   return {
     title: society.meta?.title ? { absolute: society.meta.title } : society.hero?.heading || TITLE,
     description: society.meta?.description || society.hero?.intro || undefined,

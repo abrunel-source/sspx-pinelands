@@ -205,14 +205,16 @@ await check('REST: visitors never get a draft post or event, and versions are re
 
 // ---- GraphQL ---------------------------------------------------------------------
 await check('GraphQL: visitors get no draft and no versions; an editor does', async () => {
-  const home = '{ HomePage(draft: true) { hero { heading } } }'
-  const versions = '{ versionsHomePage { docs { version { hero { heading } } } } }'
-  const anonymous = await graphql(home)
-  assert.ok(anonymous.includes('PUBLISHED') && !anonymous.includes('SECRET-DRAFT'), anonymous)
-  const refused = await graphql(versions)
-  assert.ok(refused.includes('errors') && !refused.includes('SECRET-DRAFT'), refused)
-  const editor = await graphql(home, await signedIn(1))
-  assert.ok(editor.includes('SECRET-DRAFT'), editor)
+  for (const name of ['HomePage', 'SaintAndrewSociety']) {
+    const query = `{ ${name}(draft: true) { hero { heading } } }`
+    const versions = `{ versions${name} { docs { version { hero { heading } } } } }`
+    const anonymous = await graphql(query)
+    assert.ok(anonymous.includes('PUBLISHED') && !anonymous.includes('SECRET-DRAFT'), anonymous)
+    const refused = await graphql(versions)
+    assert.ok(refused.includes('errors') && !refused.includes('SECRET-DRAFT'), refused)
+    const editor = await graphql(query, await signedIn(1))
+    assert.ok(editor.includes('SECRET-DRAFT'), editor)
+  }
 })
 
 // ---- the website ------------------------------------------------------------------
@@ -225,6 +227,9 @@ await check('preview: only a signed-in editor with permission counts, from the s
   assert.equal(await viewer(await cookie(2)), null)
   assert.equal(await viewer(await cookie(1)), 1)
   assert.equal(await viewer(await cookie(3)), 3)
+  const societyViewer = async (id: number) => (await reads.draftViewer(payload, await cookie(id), 'saint-andrew-society'))?.id ?? null
+  assert.equal(await societyViewer(1), 1)
+  assert.equal(await societyViewer(2), null)
   const saved = users[0].sessions
   users[0].sessions = []
   assert.equal(await viewer(await cookie(1)), null, 'signed out')

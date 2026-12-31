@@ -22,7 +22,7 @@ export default async function ThankYou() {
         <h1 className="display">Thank you</h1>
         <Divider />
         <p className="lede">
-          {home?.give?.thankYou ||'Thank you for your generosity. May God reward you. PayFast will email you a receipt.'}
+          {home?.give?.thankYou || 'Thank you for your generosity. May God reward you. PayFast will email you a receipt.'}
         </p>
         <p>
           We will email you a thank-you once PayFast confirms the payment; PayFast sends its own receipt too. Your

@@ -29,6 +29,7 @@ import * as migration_20261220_160000_home_mass_schedule_christmas_week from './
 import * as migration_20261231_100000_saint_andrew_society from './20261231_100000_saint_andrew_society';
 import * as migration_20261231_100100_saint_andrew_society_content from './20261231_100100_saint_andrew_society_content';
 import * as migration_20261231_100200_saint_andrew_society_whatsapp from './20261231_100200_saint_andrew_society_whatsapp';
+import * as migration_20261231_100300_saint_andrew_society_golive from './20261231_100300_saint_andrew_society_golive';
 
 export const migrations = [
   {
@@ -185,5 +186,10 @@ export const migrations = [
     up: migration_20261231_100200_saint_andrew_society_whatsapp.up,
     down: migration_20261231_100200_saint_andrew_society_whatsapp.down,
     name: '20261231_100200_saint_andrew_society_whatsapp',
+  },
+  {
+    up: migration_20261231_100300_saint_andrew_society_golive.up,
+    down: migration_20261231_100300_saint_andrew_society_golive.down,
+    name: '20261231_100300_saint_andrew_society_golive',
   },
 ];

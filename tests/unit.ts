@@ -611,6 +611,9 @@ await check('schema migration matches the Payload config', async () => {
   assert.equal(missing.length + extra.length, 0, `${missing.length} missing, ${extra.length} extra`)
 })
 
+// ---- go-live seed ----------------------------------------------------------------
+await import('./golive')
+
 // ---- what visitors may read: drafts, Site settings, media ---------------------
 await import('./drafts')
 
