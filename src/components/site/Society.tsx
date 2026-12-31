@@ -2,7 +2,7 @@
 import { getImageProps } from 'next/image'
 
 import type { Media, SaintAndrewSociety } from '@/payload-types'
-import { ALTAR_CROP_ALT, ALTAR_PHOTO, upcomingMeeting, whatsappHref } from '@/lib/society'
+import { ALTAR_CROP_ALT, ALTAR_PHOTO, contactHref, upcomingMeeting, whatsappHref } from '@/lib/society'
 import { formatEventWhen } from '@/lib/format'
 
 import { MediaImage, toSrc } from './MediaImage'
@@ -69,9 +69,9 @@ export const meetingText = (meeting: SaintAndrewSociety['meeting'], now?: Date):
   return date ? formatEventWhen(date) : meeting?.toBeConfirmedText || 'Dates shared on WhatsApp'
 }
 
-/** “Ask about joining”: WhatsApp with the message filled in, or the contact form without a number. */
+/** “Ask about joining”: WhatsApp with the message filled in. */
 export const JoinLink = ({ join, className }: { join: SaintAndrewSociety['join']; className: string }) => (
-  <a href={whatsappHref(join?.contactPhone) ?? '/#contact'} className={className}>
+  <a href={contactHref(join?.contactPhone)} className={className}>
     {join?.buttonLabel || 'Ask about joining'}
   </a>
 )

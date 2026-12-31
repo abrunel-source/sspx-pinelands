@@ -1397,7 +1397,7 @@ export interface SaintAndrewSociety {
     text?: string | null;
     buttonLabel?: string | null;
     /**
-     * The “Ask about joining” buttons open WhatsApp to this number. Only with the consent of the person it belongs to. Left empty, they lead to the contact form.
+     * The Society’s WhatsApp buttons open a message to this number. Only with the consent of the person it belongs to. Left empty, they message Catherine.
      */
     contactPhone?: string | null;
     image?: (number | null) | Media;

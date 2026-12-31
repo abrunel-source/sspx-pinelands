@@ -5,7 +5,7 @@ import { MediaImage } from '@/components/site/MediaImage'
 import { Divider } from '@/components/site/Ornament'
 import { Crest, JoinLink, JoinNumber, LadyFrame, meetingText } from '@/components/site/Society'
 import { getSaintAndrewSociety } from '@/lib/queries'
-import { SOCIETY_PATH, consentedPhotos } from '@/lib/society'
+import { SOCIETY_PATH, consentedPhotos, contactHref } from '@/lib/society'
 
 // Cached indefinitely: refreshed when an editor publishes (src/hooks/revalidate.ts) and daily by
 // /cron/daily, which is what takes a past meeting date down.
@@ -161,8 +161,8 @@ export default async function SaintAndrewSocietyPage() {
             {meeting?.place && <p className="sas-where">{meeting.place}</p>}
             {meeting?.note && <p className="sas-meeting-note">{meeting.note}</p>}
             <div className="actions">
-              <a href="/#contact" className="btn btn-gold">
-                Contact the chapel
+              <a href={contactHref(join?.contactPhone)} className="btn btn-gold">
+                Message Catherine on WhatsApp
               </a>
             </div>
           </div>
@@ -229,9 +229,6 @@ export default async function SaintAndrewSocietyPage() {
           {join?.text && <p className="lede">{join.text}</p>}
           <div className="actions">
             <JoinLink join={join} className="btn btn-wine" />
-            <a href="/#visit" className="text-link">
-              Find the chapel
-            </a>
           </div>
           <JoinNumber join={join} />
           {join?.safeguarding && <p className="sas-safeguarding">{join.safeguarding}</p>}

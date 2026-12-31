@@ -2,7 +2,7 @@
 // database) and by the content migration (existing database).
 import type { HomePage, SaintAndrewSociety } from '@/payload-types'
 
-import { ALTAR_PHOTO } from '../lib/society'
+import { ALTAR_PHOTO, CATHERINE_PHONE, JOIN_TEXT } from '../lib/society'
 
 export const CREST_ALT =
   'Official crest of the Saint Andrew Society: a gold crown over a blue and white shield with the Sacred Heart, a dark saltire and the motto Ave Cor Mariae'
@@ -65,9 +65,9 @@ export const societyContent = (media: Record<string, number>): Partial<SaintAndr
   gallery: { heading: 'In pictures' },
   join: {
     heading: 'Come along',
-    text: 'If you, or your daughter, would like to know more, send the chapel a message.',
+    text: JOIN_TEXT,
     buttonLabel: 'Ask about joining',
-    contactPhone: '064 880 2882',
+    contactPhone: CATHERINE_PHONE,
   },
   meta: {
     title: 'The Saint Andrew Society · SSPX Cape Town',

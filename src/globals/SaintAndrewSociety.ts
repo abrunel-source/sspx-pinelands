@@ -2,7 +2,7 @@ import type { Field, GlobalConfig } from 'payload'
 
 import { enforceGlobalPublish, globalAccess, publishedOrNotFound } from '../access/permissions'
 import { revalidateGlobal } from '../hooks/revalidate'
-import { SOCIETY_PATH, validateConsent } from '../lib/society'
+import { CATHERINE_PHONE, JOIN_TEXT, SOCIETY_PATH, validateConsent } from '../lib/society'
 import { TAGS } from '../lib/tags'
 import { previewPath } from '../lib/url'
 
@@ -195,19 +195,16 @@ export const SaintAndrewSociety: GlobalConfig = {
           label: 'Come along',
           fields: [
             { name: 'heading', type: 'text', defaultValue: 'Come along' },
-            {
-              name: 'text',
-              type: 'textarea',
-              defaultValue: 'If you, or your daughter, would like to know more, send the chapel a message.',
-            },
+            { name: 'text', type: 'textarea', defaultValue: JOIN_TEXT },
             { name: 'buttonLabel', type: 'text', defaultValue: 'Ask about joining' },
             {
               name: 'contactPhone',
               label: 'WhatsApp number for the Society (optional)',
               type: 'text',
+              defaultValue: CATHERINE_PHONE,
               admin: {
                 description:
-                  'The “Ask about joining” buttons open WhatsApp to this number. Only with the consent of the person it belongs to. Left empty, they lead to the contact form.',
+                  'The Society’s WhatsApp buttons open a message to this number. Only with the consent of the person it belongs to. Left empty, they message Catherine.',
               },
             },
             image('image', 'Wide photo at the bottom'),

@@ -405,6 +405,23 @@ await check('WhatsApp link: local number, filled-in message, nothing without a n
   assert.equal(society.whatsappHref(null), null)
   assert.equal(society.whatsappHref('ask at the door'), null)
 })
+await check('Society contact links go to Catherine on WhatsApp when the CMS has no usable number', () => {
+  const catherine =
+    'https://wa.me/27648802882?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20joining%20the%20Saint%20Andrew%20Society'
+  assert.equal(society.CATHERINE_WHATSAPP, catherine)
+  for (const phone of ['', null, undefined, 'ask at the door']) assert.equal(society.contactHref(phone), catherine)
+  assert.match(society.contactHref('082 123 4567'), /^https:\/\/wa\.me\/27821234567\?/)
+})
+await check('Society pages never link to the chapel contact form or visit section', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const [page, parts] = await Promise.all(
+    ['../src/app/(frontend)/saint-andrew-society/page.tsx', '../src/components/site/Society.tsx'].map((file) =>
+      readFile(new URL(file, import.meta.url), 'utf8'),
+    ),
+  )
+  assert.ok(!/#contact|#visit|\/contact\b|chapel contact|Contact the chapel|Find the chapel/i.test(page + parts))
+  assert.match(page, /contactHref\(join\?\.contactPhone\)[^>]*>\s*Message Catherine on WhatsApp/)
+})
 await check('a past meeting date is dropped once its Cape Town day is over', () => {
   const startsAt = '2027-01-16T08:00:00.000Z'
   assert.equal(society.upcomingMeeting(startsAt, new Date('2027-01-01T00:00:00Z')), startsAt)
@@ -432,6 +449,8 @@ await check('seeded content: Sassians only, WhatsApp number, empty gallery, no e
   assert.deepEqual(content.groups?.items?.map((g) => [g.name, g.ages]), [['Sassians', '12 to 30']])
   assert.equal(content.meeting?.toBeConfirmedText, 'Dates shared on WhatsApp')
   assert.equal(content.join?.contactPhone, '064 880 2882')
+  assert.equal(content.join?.text, society.JOIN_TEXT)
+  assert.match(society.JOIN_TEXT, /send Catherine a message on WhatsApp/)
   assert.equal(content.join?.safeguarding, undefined)
   assert.equal(content.join?.image, undefined)
   assert.equal(content.aims?.photos, undefined)
@@ -569,6 +588,21 @@ await check('schema migration matches the Payload config', async () => {
   )) {
     found.push(`fk "${name}" "${fk}" ("${column}") "${target}" ${onDelete}`)
   }
+
+  // Later migrations only change column defaults: apply them on top.
+  const later = await readFile(new URL('../src/migrations/20261231_100200_saint_andrew_society_whatsapp.ts', import.meta.url), 'utf8')
+  const laterUp = later.slice(later.indexOf('export async function up'), later.indexOf('export async function down'))
+  const defaults = [...laterUp.matchAll(/ALTER TABLE "(\w+)" ALTER COLUMN "(\w+)" SET DEFAULT ('(?:[^']|'')*');/g)]
+  assert.equal(defaults.length, 4)
+  for (const [, name, column, value] of defaults) {
+    const prefix = `column ${name}: "${column}" varchar`
+    const at = found.findIndex((f) => f === prefix || f.startsWith(`${prefix} DEFAULT `))
+    assert.ok(at >= 0, `no ${prefix}`)
+    found[at] = `${prefix} DEFAULT ${value}`
+  }
+  // The saved text is rewritten to the same words the config now starts with.
+  assert.ok(laterUp.includes(`SET "join_text" = '${society.JOIN_TEXT}'`))
+  assert.ok(laterUp.includes(`SET "version_join_text" = '${society.JOIN_TEXT}'`))
 
   const missing = wanted.filter((w) => !found.includes(w))
   const extra = found.filter((f) => !wanted.includes(f))

@@ -75,9 +75,11 @@ export const getHomePage = cache(async (): Promise<HomePage | null> => {
   return viewer ? draftGlobal(await getPayloadClient(), 'home-page', 1, viewer) : fetchHomePagePublished()
 })
 
+// Vercel keeps the data cache across deployments and a migration does not
+// revalidate it: change the second key part when a migration rewrites content.
 const fetchSaintAndrewSocietyPublished = unstable_cache(
   async () => publishedGlobal(await getPayloadClient(), 'saint-andrew-society', 1),
-  ['saint-andrew-society'],
+  ['saint-andrew-society', '20261231-whatsapp'],
   { tags: [TAGS.saintAndrewSociety], revalidate: false },
 )
 

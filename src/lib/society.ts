@@ -20,6 +20,15 @@ export const whatsappHref = (phone?: string | null): string | null => {
   return `https://wa.me/${international}?text=${encodeURIComponent(JOIN_MESSAGE)}`
 }
 
+/** The Society is separate from the chapel: all its enquiries go to Catherine on WhatsApp. */
+export const CATHERINE_PHONE = '064 880 2882'
+export const CATHERINE_WHATSAPP = whatsappHref(CATHERINE_PHONE)!
+
+export const JOIN_TEXT = 'If you, or your daughter, would like to know more, send Catherine a message on WhatsApp.'
+
+/** Where every Society contact link goes: the number in the CMS, or Catherine's when it has none. */
+export const contactHref = (phone?: string | null): string => whatsappHref(phone) ?? CATHERINE_WHATSAPP
+
 const capeTownDay = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(date)
 
 /**
