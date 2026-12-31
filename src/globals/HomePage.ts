@@ -1,6 +1,6 @@
 import type { Field, GlobalConfig } from 'payload'
 
-import { enforceGlobalPublish, globalAccess } from '../access/permissions'
+import { enforceGlobalPublish, globalAccess, publishedOrNotFound } from '../access/permissions'
 import { revalidateGlobal } from '../hooks/revalidate'
 import { TAGS } from '../lib/tags'
 import { previewPath } from '../lib/url'
@@ -35,8 +35,9 @@ export const HomePage: GlobalConfig = {
     livePreview: { url: () => previewPath('/') },
     preview: () => previewPath('/'),
   },
-  access: globalAccess('home-page'),
+  access: globalAccess('home-page', 'published'),
   hooks: {
+    beforeOperation: [publishedOrNotFound('home-page')],
     beforeChange: [enforceGlobalPublish('home-page')],
     afterChange: [revalidateGlobal(TAGS.homePage)],
   },

@@ -2,6 +2,7 @@
 // chosen date on the preview-only dated route.
 
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 
 import { AnnouncementBanner } from '@/components/site/AnnouncementBanner'
 import { DonateDialog } from '@/components/site/DonateDialog'
@@ -56,6 +57,8 @@ export const HomePageView = async ({ clock }: { clock: MassClock }) => {
     getMassNoticeHref(),
   ])
 
+  // Null while the home page is not published: visitors get a 404, never the draft.
+  if (!home) notFound()
   const { hero, visit, listen, community, school, news, give, contact } = home
   const quote = home.quote ?? {}
   const homily = settings.latestHomily

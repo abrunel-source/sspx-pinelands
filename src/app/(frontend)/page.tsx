@@ -10,10 +10,10 @@ export const revalidate = false
 
 export async function generateMetadata(): Promise<Metadata> {
   const home = await getHomePage()
-  const image = home.meta?.image && typeof home.meta.image === 'object' ? home.meta.image : null
+  const image = home?.meta?.image && typeof home.meta.image === 'object' ? home.meta.image : null
   return {
-    title: home.meta?.title ? { absolute: home.meta.title } : undefined,
-    description: home.meta?.description || undefined,
+    title: home?.meta?.title ? { absolute: home.meta.title } : undefined,
+    description: home?.meta?.description || undefined,
     alternates: { canonical: '/' },
     openGraph: image?.url ? { images: [{ url: image.url }] } : undefined,
   }

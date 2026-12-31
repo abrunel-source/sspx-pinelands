@@ -12,7 +12,9 @@ export const Media: CollectionConfig = {
     defaultColumns: ['filename', 'alt', 'updatedAt'],
     description: 'Photos and files. Always describe the photo in "Alt text" for visitors using screen readers.',
   },
-  access: collectionAccess('media', 'all'),
+  // Visitors can open a photo by its file address but cannot list the library. Public
+  // pages are rendered through the Local API, so their images are unaffected.
+  access: collectionAccess('media', 'files'),
   upload: {
     mimeTypes: ['image/*', 'application/pdf'],
     focalPoint: true,
