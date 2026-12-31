@@ -2,7 +2,16 @@ import { unstable_cache } from 'next/cache'
 import { draftMode, headers } from 'next/headers'
 import { cache } from 'react'
 
-import type { AnnouncementBanner, Event, Feast, HomePage, MassSchedule, Post, SiteSetting } from '@/payload-types'
+import type {
+  AnnouncementBanner,
+  Event,
+  Feast,
+  HomePage,
+  MassSchedule,
+  Post,
+  SaintAndrewSociety,
+  SiteSetting,
+} from '@/payload-types'
 
 import type { ResourceSlug } from '../access/resources'
 import { CATEGORY_LABELS, capeTownDay } from './format'
@@ -64,6 +73,19 @@ const fetchHomePagePublished = unstable_cache(
 export const getHomePage = cache(async (): Promise<HomePage | null> => {
   const viewer = await viewerFor('home-page')
   return viewer ? draftGlobal(await getPayloadClient(), 'home-page', 1, viewer) : fetchHomePagePublished()
+})
+
+const fetchSaintAndrewSocietyPublished = unstable_cache(
+  async () => publishedGlobal(await getPayloadClient(), 'saint-andrew-society', 1),
+  ['saint-andrew-society'],
+  { tags: [TAGS.saintAndrewSociety], revalidate: false },
+)
+
+export const getSaintAndrewSociety = cache(async (): Promise<SaintAndrewSociety | null> => {
+  const viewer = await viewerFor('saint-andrew-society')
+  return viewer
+    ? draftGlobal(await getPayloadClient(), 'saint-andrew-society', 1, viewer)
+    : fetchSaintAndrewSocietyPublished()
 })
 
 const fetchAnnouncementBanner = unstable_cache(

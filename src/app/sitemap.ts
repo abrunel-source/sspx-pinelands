@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getServerSideURL()
   const entries: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
+    { url: `${base}/saint-andrew-society`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/news`, changeFrequency: 'weekly', priority: 0.7 },
   ]
   try {

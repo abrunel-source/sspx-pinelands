@@ -4,6 +4,7 @@ export const TAGS = {
   siteSettings: 'cms:site-settings',
   massSchedule: 'cms:mass-schedule',
   homePage: 'cms:home-page',
+  saintAndrewSociety: 'cms:saint-andrew-society',
   announcementBanner: 'cms:announcement-banner',
   events: 'cms:events',
   feasts: 'cms:feasts',

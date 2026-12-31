@@ -69,6 +69,13 @@ export const RESOURCES = [
     actions: ['read', 'update', 'publish'],
   },
   {
+    slug: 'saint-andrew-society',
+    label: 'Saint Andrew Society',
+    kind: 'global',
+    description: 'The Society’s page, and the meeting date shown on the home page.',
+    actions: ['read', 'update', 'publish'],
+  },
+  {
     slug: 'mass-schedule',
     label: 'Mass schedule',
     kind: 'global',

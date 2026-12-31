@@ -51,7 +51,7 @@ const DRAFTED = '2026-12-02T00:00:00.000Z'
 const SOON = '2099-01-01T00:00:00.000Z'
 const session = { id: 'session-1', createdAt: PUBLISHED, expiresAt: SOON }
 
-const DRAFT_GLOBALS = ['home-page', 'mass-schedule'] as const
+const DRAFT_GLOBALS = ['home-page', 'mass-schedule', 'saint-andrew-society'] as const
 
 /** Each draft global: a published version and a newer, unpublished draft. */
 const content = (text: string): Doc => ({ hero: { heading: text }, notice: text, masses: [] })
@@ -95,7 +95,7 @@ const user = (id: number, roles: number[], superAdmin = false): Doc => ({ id, em
 const users = [user(1, [1]), user(2, [2]), user(3, [], true)]
 const all = { read: true, update: true, publish: true }
 const roles = [
-  { id: 1, name: 'Editor', permissions: { homePage: all, massSchedule: all, siteSettings: all, posts: all, events: all, media: all } },
+  { id: 1, name: 'Editor', permissions: { homePage: all, saintAndrewSociety: all, massSchedule: all,siteSettings: all, posts: all, events: all, media: all } },
   { id: 2, name: 'No content', permissions: {} },
 ]
 const media = [{ id: 1, filename: 'photo.png', url: '/api/media/file/photo.png', mimeType: 'image/png', alt: 'LIBRARY-PHOTO', sizes: { thumbnail: { filename: 'photo-400x300.png' } }, createdAt: PUBLISHED, updatedAt: PUBLISHED }]

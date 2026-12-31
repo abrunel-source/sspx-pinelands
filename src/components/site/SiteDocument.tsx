@@ -16,6 +16,7 @@ import { LivePreviewListener } from './LivePreviewListener'
 import { PreviewBanner } from './PreviewBanner'
 
 import '@/styles/global.css'
+import '@/styles/society.css'
 
 // Cinzel: inscriptional capitals for labels and buttons. Cormorant Garamond:
 // headings. EB Garamond: body text. Served from src/fonts (SIL Open Font

@@ -391,6 +391,192 @@ await check('rollover cron: only the secret gets in, and no secret means nobody'
   delete process.env.CRON_SECRET
 })
 
+// ---- Saint Andrew Society ------------------------------------------------------
+const society = await import('../src/lib/society')
+const sasSeed = await import('../src/seed/saint-andrew-society')
+
+await check('WhatsApp link: local number, filled-in message, nothing without a number', () => {
+  const expected =
+    'https://wa.me/27648802882?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20joining%20the%20Saint%20Andrew%20Society'
+  assert.equal(society.whatsappHref('064 880 2882'), expected)
+  assert.equal(society.whatsappHref('+27 64 880 2882'), expected)
+  assert.equal(society.whatsappHref('+27 (0)64 880 2882'), expected)
+  assert.equal(society.whatsappHref(''), null)
+  assert.equal(society.whatsappHref(null), null)
+  assert.equal(society.whatsappHref('ask at the door'), null)
+})
+await check('a past meeting date is dropped once its Cape Town day is over', () => {
+  const startsAt = '2027-01-16T08:00:00.000Z'
+  assert.equal(society.upcomingMeeting(startsAt, new Date('2027-01-01T00:00:00Z')), startsAt)
+  assert.equal(society.upcomingMeeting(startsAt, new Date('2027-01-16T21:59:00Z')), startsAt)
+  assert.equal(society.upcomingMeeting(startsAt, new Date('2027-01-16T22:00:00Z')), null)
+  assert.equal(society.upcomingMeeting(null), null)
+  assert.equal(society.upcomingMeeting('not a date'), null)
+})
+await check('gallery photos need the consent tick', () => {
+  assert.equal(society.validateConsent(true), true)
+  for (const value of [false, undefined, null, 'true']) assert.equal(typeof society.validateConsent(value), 'string')
+  const photos = [
+    { id: 'a', image: 1, consentConfirmed: true },
+    { id: 'b', image: 2, consentConfirmed: false },
+    { id: 'c', image: 3 },
+    { id: 'd', image: null, consentConfirmed: true },
+  ]
+  assert.deepEqual(society.consentedPhotos(photos).map((p) => p.id), ['a'])
+})
+await check('seeded content: Sassians only, WhatsApp number, empty gallery, no extra photos', () => {
+  const media = { 'hero-altar.jpg': 1, 'sas-crest.webp': 2, 'sas-crest.png': 3 }
+  const content = sasSeed.societyContent(media)
+  const text = JSON.stringify([content, sasSeed.societyHomeTab(media), sasSeed.CREST_MEDIA])
+  assert.ok(!/jacinta|8 to 12/i.test(text))
+  assert.deepEqual(content.groups?.items?.map((g) => [g.name, g.ages]), [['Sassians', '12 to 30']])
+  assert.equal(content.meeting?.toBeConfirmedText, 'Dates shared on WhatsApp')
+  assert.equal(content.join?.contactPhone, '064 880 2882')
+  assert.equal(content.join?.safeguarding, undefined)
+  assert.equal(content.join?.image, undefined)
+  assert.equal(content.aims?.photos, undefined)
+  assert.equal(content.gallery?.photos, undefined)
+  assert.equal(sasSeed.societyHomeTab(media).show, true)
+})
+
+// The content migration against a small stand-in for Payload.
+const contentMigration = await import('../src/migrations/20261231_100100_saint_andrew_society_content')
+const fakeSite = (homeSaved: boolean) => {
+  const writes: string[] = []
+  const media: { id: number; filename: string }[] = []
+  const globals: Record<string, Record<string, unknown>> = {
+    'home-page': homeSaved ? { updatedAt: '2026-12-20' } : {},
+    'saint-andrew-society': {},
+  }
+  const roles = [{ id: 1, name: 'Editor', permissions: { homePage: { read: true } } as Record<string, unknown> }]
+  type Args = { collection: string; slug: string; id: number; data: Record<string, unknown>; filePath: string; where: { filename?: { equals: string }; name?: { equals: string } } }
+  const payload = {
+    find: async ({ collection, where }: Args) => ({
+      docs:
+        collection === 'media'
+          ? media.filter((m) => m.filename === where.filename!.equals)
+          : roles.filter((r) => r.name === where.name!.equals),
+    }),
+    create: async ({ filePath }: Args) => {
+      const doc = { id: media.length + 10, filename: filePath.split('/').at(-1)! }
+      media.push(doc)
+      writes.push(`media ${doc.filename}`)
+      return doc
+    },
+    findGlobal: async ({ slug }: Args) => globals[slug],
+    updateGlobal: async ({ slug, data }: Args) => {
+      globals[slug] = { ...data, updatedAt: '2026-12-31' }
+      writes.push(`global ${slug}`)
+    },
+    update: async ({ id, data }: Args) => {
+      Object.assign(roles.find((r) => r.id === id)!, data)
+      writes.push(`role ${id}`)
+    },
+  }
+  let statements = 0
+  const db = { execute: async () => void statements++ }
+  const run = () => contentMigration.up({ db, payload, req: {} } as never)
+  return { writes, roles, run, statements: () => statements }
+}
+await check('content migration: writes once, safe to repeat, never saves the home page', async () => {
+  const site = fakeSite(true)
+  await site.run()
+  assert.deepEqual(site.writes, [
+    'media hero-altar.jpg',
+    'media sas-crest.webp',
+    'media sas-crest.png',
+    'global saint-andrew-society',
+    'role 1',
+  ])
+  assert.deepEqual(site.roles[0].permissions.homePage, { read: true })
+  assert.equal(site.statements(), 2)
+  await site.run()
+  assert.equal(site.writes.length, 5)
+})
+await check('content migration leaves an empty database to the seed', async () => {
+  const site = fakeSite(false)
+  await site.run()
+  assert.deepEqual(site.writes, [])
+  assert.equal(site.statements(), 0)
+})
+
+// No local Postgres: compare the hand-written SQL with the schema Payload builds from the config.
+await check('schema migration matches the Payload config', async () => {
+  process.env.PAYLOAD_SECRET ||= 'unit-test-only'
+  const { readFile } = await import('node:fs/promises')
+  const { getPayload } = await import('payload')
+  const { default: config } = await import('../src/payload.config')
+  const payload = await getPayload({ config, disableDBConnect: true, disableOnInit: true })
+  type Column = { name: string; type: string; enumName?: string; default?: unknown; defaultNow?: boolean; notNull?: boolean; primaryKey?: boolean; reference?: { table: string; onDelete: string } }
+  type Table = { columns: Record<string, Column>; indexes?: Record<string, { name: string; on: string | string[]; unique?: boolean }>; foreignKeys?: Record<string, { name: string; columns: string[]; foreignColumns: { table: string }[]; onDelete?: string }> }
+  const tables = (payload.db as unknown as { rawTables: Record<string, Table> }).rawTables
+
+  const source = await readFile(new URL('../src/migrations/20261231_100000_saint_andrew_society.ts', import.meta.url), 'utf8')
+  const up = source.slice(source.indexOf('export async function up'), source.indexOf('export async function down'))
+  const squash = (s: string) => s.replace(/"public"\./g, '').replace(/\s+/g, ' ').trim()
+
+  const definition = (c: Column) => {
+    const type =
+      c.type === 'timestamp' ? 'timestamp(3) with time zone' : c.type === 'enum' ? `"${c.enumName}"` : c.type
+    const value = typeof c.default === 'string' ? `'${c.default.replace(/'/g, "''")}'` : String(c.default)
+    return [
+      `"${c.name}" ${type}`,
+      c.primaryKey && 'PRIMARY KEY',
+      c.defaultNow ? 'DEFAULT now()' : c.default !== undefined && `DEFAULT ${value}`,
+      (c.notNull || c.primaryKey) && 'NOT NULL',
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
+
+  const wanted: string[] = []
+  const inScope = /^_?saint_andrew_society(_|$)/
+  const added = /^(version_)?saint_andrew_society_|^permissions_saint_andrew_society_/
+  for (const [name, table] of Object.entries(tables)) {
+    const whole = inScope.test(name)
+    const columns = Object.values(table.columns).filter((c) => whole || added.test(c.name))
+    if (!columns.length) continue
+    const names = new Set(columns.map((c) => c.name))
+    for (const c of columns) wanted.push(`column ${name}: ${definition(c)}`)
+    for (const index of Object.values(table.indexes ?? {})) {
+      const on = [index.on].flat().map((key) => table.columns[key]?.name ?? key)
+      if (!on.some((n) => names.has(n))) continue
+      wanted.push(`index ${index.unique ? 'UNIQUE ' : ''}"${index.name}" ON "${name}" (${on.map((n) => `"${n}"`).join(',')})`)
+    }
+    const key = (fkName: string, column: string, target: string, onDelete?: string) =>
+      wanted.push(`fk "${name}" "${fkName}" ("${column}") "${target}" ${onDelete}`)
+    for (const c of columns) {
+      if (c.reference) key(`${name}_${c.name}_${c.reference.table}_id_fk`, c.name, c.reference.table, c.reference.onDelete)
+    }
+    for (const fk of Object.values(table.foreignKeys ?? {})) {
+      const column = table.columns[fk.columns[0]].name
+      if (names.has(column)) key(fk.name, column, fk.foreignColumns[0].table, fk.onDelete)
+    }
+  }
+
+  const found: string[] = []
+  for (const [, name, body] of up.matchAll(/CREATE TABLE "(\w+)" \(\n([\s\S]*?)\n\s*\);/g)) {
+    for (const line of body.split('\n')) found.push(`column ${name}: ${squash(line).replace(/,$/, '')}`)
+  }
+  for (const [, name, column] of up.matchAll(/ALTER TABLE "(\w+)" ADD COLUMN (.*);/g)) {
+    found.push(`column ${name}: ${squash(column)}`)
+  }
+  for (const [, unique, index, name, on] of up.matchAll(/CREATE (UNIQUE )?INDEX "(\w+)" ON "(\w+)" USING btree \((.*)\);/g)) {
+    found.push(`index ${unique ?? ''}"${index}" ON "${name}" (${on.replace(/\s/g, '')})`)
+  }
+  for (const [, name, fk, column, target, onDelete] of up.matchAll(
+    /ALTER TABLE "(\w+)" ADD CONSTRAINT "(\w+)" FOREIGN KEY \("(\w+)"\) REFERENCES "public"\."(\w+)"\("id"\) ON DELETE (cascade|set null) ON UPDATE no action;/g,
+  )) {
+    found.push(`fk "${name}" "${fk}" ("${column}") "${target}" ${onDelete}`)
+  }
+
+  const missing = wanted.filter((w) => !found.includes(w))
+  const extra = found.filter((f) => !wanted.includes(f))
+  if (missing.length || extra.length) console.log(['MISSING', ...missing, 'EXTRA', ...extra].join('\n'))
+  assert.ok(wanted.length > 100, `only ${wanted.length} expected items`)
+  assert.equal(missing.length + extra.length, 0, `${missing.length} missing, ${extra.length} extra`)
+})
+
 // ---- what visitors may read: drafts, Site settings, media ---------------------
 await import('./drafts')
 

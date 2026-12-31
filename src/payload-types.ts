@@ -103,12 +103,14 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'home-page': HomePage;
+    'saint-andrew-society': SaintAndrewSociety;
     'mass-schedule': MassSchedule;
     'announcement-banner': AnnouncementBanner;
     'site-settings': SiteSetting;
   };
   globalsSelect: {
     'home-page': HomePageSelect<false> | HomePageSelect<true>;
+    'saint-andrew-society': SaintAndrewSocietySelect<false> | SaintAndrewSocietySelect<true>;
     'mass-schedule': MassScheduleSelect<false> | MassScheduleSelect<true>;
     'announcement-banner': AnnouncementBannerSelect<false> | AnnouncementBannerSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -392,6 +394,14 @@ export interface Role {
      * All the text and photos on the home page.
      */
     homePage?: {
+      read?: boolean | null;
+      update?: boolean | null;
+      publish?: boolean | null;
+    };
+    /**
+     * The Society’s page, and the meeting date shown on the home page.
+     */
+    saintAndrewSociety?: {
       read?: boolean | null;
       update?: boolean | null;
       publish?: boolean | null;
@@ -1023,6 +1033,13 @@ export interface RolesSelect<T extends boolean = true> {
               update?: T;
               publish?: T;
             };
+        saintAndrewSociety?:
+          | T
+          | {
+              read?: T;
+              update?: T;
+              publish?: T;
+            };
         massSchedule?:
           | T
           | {
@@ -1195,6 +1212,16 @@ export interface HomePage {
       | null;
     noEventsText?: string | null;
   };
+  saintAndrewSociety?: {
+    show?: boolean | null;
+    heading?: string | null;
+    text?: string | null;
+    /**
+     * Photo in the arch (upright).
+     */
+    image?: (number | null) | Media;
+    buttonLabel?: string | null;
+  };
   school: {
     eyebrow?: string | null;
     heading: string;
@@ -1256,6 +1283,128 @@ export interface HomePage {
           id?: string | null;
         }[]
       | null;
+  };
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * The Saint Andrew Society’s own page. The home page section reads the meeting date, ages and crest from here. Changes autosave as a draft; press Publish to put them live.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "saint-andrew-society".
+ */
+export interface SaintAndrewSociety {
+  id: number;
+  meeting?: {
+    /**
+     * When this date has passed, the website shows the “no date” text instead. Nobody has to remove it.
+     */
+    startsAt?: string | null;
+    place?: string | null;
+    note?: string | null;
+    toBeConfirmedText?: string | null;
+  };
+  hero: {
+    motto?: string | null;
+    heading: string;
+    intro?: string | null;
+    image?: (number | null) | Media;
+  };
+  requests?: {
+    crest?: (number | null) | Media;
+    /**
+     * Optional. Only used by very old browsers.
+     */
+    crestFallback?: (number | null) | Media;
+    intro?: string | null;
+    firstRequest?: string | null;
+    secondRequest?: string | null;
+  };
+  aims: {
+    heading: string;
+    mainEnd?: string | null;
+    secondaryIntro?: string | null;
+    items?:
+      | {
+          title: string;
+          examples?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Optional. No photos of children here: use the Pictures tab.
+     */
+    photos?:
+      | {
+          image?: (number | null) | Media;
+          caption?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  groups: {
+    heading: string;
+    intro?: string | null;
+    items?:
+      | {
+          name: string;
+          ages: string;
+          text?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  origins?: {
+    heading?: string | null;
+    text?: string | null;
+    mottoes?:
+      | {
+          text: string;
+          /**
+           * Fill in when the motto is in Latin.
+           */
+          translation?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  gallery?: {
+    heading?: string | null;
+    intro?: string | null;
+    /**
+     * With no photos the whole section is hidden.
+     */
+    photos?:
+      | {
+          image?: (number | null) | Media;
+          caption?: string | null;
+          consentConfirmed: boolean;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  join?: {
+    heading?: string | null;
+    text?: string | null;
+    buttonLabel?: string | null;
+    /**
+     * The “Ask about joining” buttons open WhatsApp to this number. Only with the consent of the person it belongs to. Left empty, they lead to the contact form.
+     */
+    contactPhone?: string | null;
+    image?: (number | null) | Media;
+    /**
+     * Shown under “Come along” only when filled in.
+     */
+    safeguarding?: string | null;
   };
   meta?: {
     title?: string | null;
@@ -1456,6 +1605,15 @@ export interface HomePageSelect<T extends boolean = true> {
             };
         noEventsText?: T;
       };
+  saintAndrewSociety?:
+    | T
+    | {
+        show?: T;
+        heading?: T;
+        text?: T;
+        image?: T;
+        buttonLabel?: T;
+      };
   school?:
     | T
     | {
@@ -1507,6 +1665,120 @@ export interface HomePageSelect<T extends boolean = true> {
               label?: T;
               id?: T;
             };
+      };
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "saint-andrew-society_select".
+ */
+export interface SaintAndrewSocietySelect<T extends boolean = true> {
+  meeting?:
+    | T
+    | {
+        startsAt?: T;
+        place?: T;
+        note?: T;
+        toBeConfirmedText?: T;
+      };
+  hero?:
+    | T
+    | {
+        motto?: T;
+        heading?: T;
+        intro?: T;
+        image?: T;
+      };
+  requests?:
+    | T
+    | {
+        crest?: T;
+        crestFallback?: T;
+        intro?: T;
+        firstRequest?: T;
+        secondRequest?: T;
+      };
+  aims?:
+    | T
+    | {
+        heading?: T;
+        mainEnd?: T;
+        secondaryIntro?: T;
+        items?:
+          | T
+          | {
+              title?: T;
+              examples?: T;
+              id?: T;
+            };
+        photos?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              id?: T;
+            };
+      };
+  groups?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        items?:
+          | T
+          | {
+              name?: T;
+              ages?: T;
+              text?: T;
+              id?: T;
+            };
+      };
+  origins?:
+    | T
+    | {
+        heading?: T;
+        text?: T;
+        mottoes?:
+          | T
+          | {
+              text?: T;
+              translation?: T;
+              id?: T;
+            };
+      };
+  gallery?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        photos?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              consentConfirmed?: T;
+              id?: T;
+            };
+      };
+  join?:
+    | T
+    | {
+        heading?: T;
+        text?: T;
+        buttonLabel?: T;
+        contactPhone?: T;
+        image?: T;
+        safeguarding?: T;
       };
   meta?:
     | T
