@@ -4,11 +4,13 @@ import Link from 'next/link'
 import { AnnouncementBanner } from '@/components/site/AnnouncementBanner'
 import { DonateDialog } from '@/components/site/DonateDialog'
 import { ContactForm, EmailSignupForm } from '@/components/site/Forms'
+import { MassAgenda, MassTimesPending } from '@/components/site/MassAgenda'
 import { MediaImage } from '@/components/site/MediaImage'
 import { Divider, Hearts, RoseWindow } from '@/components/site/Ornament'
 import { YouTubeEmbed } from '@/components/site/YouTubeEmbed'
 import { ScrollHint } from '@/components/site/ScrollHint'
 import { CATEGORY_LABELS, formatDate, formatEventWhen, formatFeastDate, groupMasses, telHref, toRoman } from '@/lib/format'
+import { buildAgenda, upcomingMasses } from '@/lib/masses'
 import {
   getAnnouncementBanner,
   getHomePage,
@@ -68,8 +70,11 @@ export default async function HomePage() {
   const { hero, visit, listen, community, school, news, give, contact } = home
   const quote = home.quote ?? {}
   const homily = settings.latestHomily
-  const masses = schedule.masses ?? []
+  // Past dated Masses drop off each time the page is rendered again (daily, see /cron/daily).
+  const now = new Date()
+  const masses = upcomingMasses(schedule.masses ?? [], now)
   const massGroups = groupMasses(masses)
+  const massCount = masses.length === 1 ? '1 Mass' : `all ${masses.length} Masses`
   const [featuredPost, secondPost] = posts.docs
   const topics = contact.topics?.length ? contact.topics.map((t) => t.label) : DEFAULT_TOPICS
   const address = `${settings.street}, ${settings.suburb}, ${settings.city}`
@@ -122,26 +127,30 @@ export default async function HomePage() {
           <div className="arch hero-card">
             <Hearts size={36} />
             <h2 className="card-label">Holy Mass this week</h2>
-            <ScrollHint label={`Holy Mass this week, all ${masses.length} Masses`} hint={`Scroll for all ${masses.length} Masses`}>
-              <ul className="schedule-list">
-                {massGroups.map((g) => (
-                  <li key={g.key}>
-                    <span className="when">
-                      <span className="day">{g.day}</span>
-                      {g.date && <span className="date">{g.date}</span>}
-                    </span>
-                    <span className="times">
-                      {g.items.map((it) => (
-                        <span key={it.key} className="slot">
-                          <span className="time">{it.time}</span>
-                          {it.label && <span className="what">{it.label}</span>}
-                        </span>
-                      ))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </ScrollHint>
+            {massGroups.length === 0 ? (
+              <MassTimesPending />
+            ) : (
+              <ScrollHint label={`Holy Mass this week, ${massCount}`} hint={`Scroll for ${massCount}`}>
+                <ul className="schedule-list">
+                  {massGroups.map((g) => (
+                    <li key={g.key}>
+                      <span className="when">
+                        <span className="day">{g.day}</span>
+                        {g.date && <span className="date">{g.date}</span>}
+                      </span>
+                      <span className="times">
+                        {g.items.map((it) => (
+                          <span key={it.key} className="slot">
+                            <span className="time">{it.time}</span>
+                            {it.label && <span className="what">{it.label}</span>}
+                          </span>
+                        ))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </ScrollHint>
+            )}
             <div className="card-links">
               <a href="#mass" className="text-link">Full schedule</a>
               {settings.directionsUrl && (
@@ -190,23 +199,7 @@ export default async function HomePage() {
             <Divider />
             {schedule.intro && <p className="lede">{schedule.intro}</p>}
           </div>
-          <div className="mass-grid">
-            {masses.map((m) => (
-              <div key={m.id} className={`arch mass-card${m.highlight ? ' is-featured' : ''}`}>
-                <span className="day">{m.day}</span>
-                <span className="time">{m.time}</span>
-                <span className="what">
-                  {m.description || 'Holy Mass'}
-                  {m.note && (
-                    <>
-                      <br />
-                      {m.note}
-                    </>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
+          <MassAgenda groups={buildAgenda(masses, now)} />
           <div className="mass-note">
             {(schedule.specialNote?.title || schedule.specialNote?.text) && (
               <p>

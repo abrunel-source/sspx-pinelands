@@ -11,7 +11,7 @@ Website and content management system for the **Chapel of Our Lady of the Blesse
 | Area in the admin | What it controls |
 | --- | --- |
 | **Content › Home page** | Every heading, paragraph and photo on the home page. |
-| **Content › Mass schedule** | Mass times (home page cards, hero box, footer), the First Fridays note, and an optional notice bar on every page. |
+| **Content › Mass schedule** | Mass times (home page schedule, hero box, footer), the First Fridays note, and an optional notice bar on every page. A description that starts with a date (`3 Jan: Sung Mass`) is a one-off Mass and leaves the site the day after; without one the row is a weekly time. |
 | **Content › News & articles** | News posts with rich text, cover image, author, category and SEO fields. Old WordPress links redirect here. |
 | **Content › Events** | The next upcoming event appears in the Community section. Otherwise it reads "Coming soon". |
 | **Content › Media library** | Photos, with focal point and required alt text. |

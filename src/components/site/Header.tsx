@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import type { MassSchedule, SiteSetting } from '@/payload-types'
 import { telHref } from '@/lib/format'
+import { noticeText } from '@/lib/masses'
 import { payfastEnabled } from '@/lib/payfast'
 
 import { NavToggle } from './NavToggle'
@@ -19,23 +20,6 @@ export const NAV = [
   { href: '/news', label: 'News' },
   { href: '/#contact', label: 'Contact' },
 ]
-
-/** True until the end of the notice's last day, Cape Town time. */
-const noticeCurrent = ({ notice, noticeUntil }: MassSchedule) => {
-  if (!notice) return false
-  if (!noticeUntil) return true
-  const lastDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(new Date(noticeUntil))
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(new Date())
-  return today <= lastDay
-}
-
-const noticeText = (schedule: MassSchedule) => {
-  if (noticeCurrent(schedule)) return schedule.notice
-  const mass = schedule.masses?.find((m) => m.highlight) ?? schedule.masses?.[0]
-  if (!mass) return null
-  const when = mass.day === 'Sunday' ? 'This Sunday' : `${mass.day}s`
-  return `${when}: ${mass.description || 'Holy Mass'} at ${mass.time}${mass.note ? `, ${mass.note}` : ''}`
-}
 
 export const Header = ({ settings, schedule }: { settings: SiteSetting; schedule: MassSchedule }) => {
   const notice = noticeText(schedule)

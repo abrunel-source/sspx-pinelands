@@ -2,10 +2,31 @@ import Link from 'next/link'
 
 import type { MassSchedule, SiteSetting } from '@/payload-types'
 import { groupMasses, telHref } from '@/lib/format'
+import { upcomingMasses } from '@/lib/masses'
 import { payfastEnabled } from '@/lib/payfast'
+
+import { MassTimesPending } from './MassAgenda'
 
 /** Opens the giving window once PayFast is connected; otherwise scrolls to the Give section. */
 const giveHref = () => (payfastEnabled() ? '/#donate' : '/#give')
+
+const FooterMasses = ({ schedule }: { schedule: MassSchedule }) => {
+  const groups = groupMasses(upcomingMasses(schedule.masses ?? []))
+  if (!groups.length) return <MassTimesPending />
+  return (
+    <ul>
+      {groups.map((g) => (
+        <li key={g.key}>
+          <span className="when">
+            {g.day}
+            {g.date && ` ${g.date}`}
+          </span>
+          <span className="what">{g.items.map((it) => `${it.time}${it.label ? ` ${it.label}` : ''}`).join(', ')}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export const Footer = ({ settings, schedule }: { settings: SiteSetting; schedule: MassSchedule }) => (
   <footer className="site-footer pat-night rule-top on-dark">
@@ -24,17 +45,7 @@ export const Footer = ({ settings, schedule }: { settings: SiteSetting; schedule
       </div>
       <div className="footer-col footer-mass">
         <h2>Holy Mass</h2>
-        <ul>
-          {groupMasses(schedule.masses ?? []).map((g) => (
-            <li key={g.key}>
-              <span className="when">
-                {g.day}
-                {g.date && ` ${g.date}`}
-              </span>
-              <span className="what">{g.items.map((it) => `${it.time}${it.label ? ` ${it.label}` : ''}`).join(', ')}</span>
-            </li>
-          ))}
-        </ul>
+        <FooterMasses schedule={schedule} />
       </div>
       <nav className="footer-col" aria-label="Footer">
         <h2>Explore</h2>

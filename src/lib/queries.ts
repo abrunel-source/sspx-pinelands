@@ -4,7 +4,7 @@ import { cache } from 'react'
 
 import type { AnnouncementBanner, Event, Feast, HomePage, MassSchedule, Post, SiteSetting } from '@/payload-types'
 
-import { CATEGORY_LABELS } from './format'
+import { CATEGORY_LABELS, capeTownDay } from './format'
 import { getPayloadClient } from './payload'
 import { TAGS } from './tags'
 
@@ -19,7 +19,7 @@ import { TAGS } from './tags'
 
 const isDraft = async () => (await draftMode()).isEnabled
 
-const capeTownToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(new Date())
+const capeTownToday = () => capeTownDay(new Date())
 
 const fetchSiteSettings = unstable_cache(
   async (): Promise<SiteSetting> => {

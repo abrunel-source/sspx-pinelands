@@ -31,10 +31,10 @@ export async function GET(request: Request) {
     results.banner = { error: (err as Error).message }
   }
 
-  // Always refresh: the feasts, next event and banner on the pages depend on today's date.
-  // (Banner and homily changes also expire their own tags through the Payload hooks.)
+  // Always refresh: the Mass times, feasts, next event and banner on the pages depend on
+  // today's date. (Banner and homily changes also expire their own tags through the Payload hooks.)
   revalidatePath('/', 'layout')
-  for (const tag of [TAGS.events, TAGS.feasts]) revalidateTag(tag, { expire: 0 })
+  for (const tag of [TAGS.massSchedule, TAGS.events, TAGS.feasts]) revalidateTag(tag, { expire: 0 })
   payload.logger.info({ results }, '[cron] daily')
   const failed = Object.values(results).some((r) => typeof r === 'object' && r && 'error' in r)
   return Response.json({ ok: !failed, ...results }, { status: failed ? 502 : 200 })
