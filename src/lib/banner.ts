@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 import type { AnnouncementBanner } from '@/payload-types'
 
-const capeTownDay = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(date)
+import { capeTownDay } from './format'
 
 /** Switched on, and not past its "Remove it after" day (Cape Town time). */
 export const isBannerLive = (banner: AnnouncementBanner | null | undefined, now = new Date()) =>

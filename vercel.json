@@ -10,6 +10,10 @@
     {
       "path": "/cron/feasts",
       "schedule": "0 16 * * 5"
+    },
+    {
+      "path": "/cron/rollover",
+      "schedule": "5 22 * * *"
     }
   ]
 }

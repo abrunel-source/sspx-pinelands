@@ -24,6 +24,22 @@ export const formatFeastDate = (value?: string | null) =>
 
 export const formatDate = (value?: string | null) => (value ? dateFormat.format(new Date(value)) : '')
 
+const isoDayFormat = new Intl.DateTimeFormat('en-GB', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'Africa/Johannesburg',
+})
+
+/**
+ * The Cape Town calendar day, as "2026-12-31". Built from the parts because it
+ * also runs in visitors' browsers, whose date layouts differ between versions.
+ */
+export const capeTownDay = (date: Date) => {
+  const parts = Object.fromEntries(isoDayFormat.formatToParts(date).map((p) => [p.type, p.value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
+
 type DateParts = Record<'weekday' | 'day' | 'month' | 'year' | 'hour' | 'minute', string> & { time: string }
 
 const capeTown = (value: string): DateParts => {
@@ -110,6 +126,13 @@ export type MassGroup = {
   items: { key: string; time: string; label: string }[]
 }
 
+/** Splits a dated description ("24 Dec: Low Mass") into "24 Dec" and "Low Mass". */
+export const splitDatePrefix = (description?: string | null) => {
+  const text = (description ?? '').trim()
+  const match = /^(\d{1,2} [A-Za-z]{3,9}):\s*(.*)$/.exec(text)
+  return { date: match ? match[1] : '', label: match ? match[2] : text }
+}
+
 /**
  * Groups consecutive Masses of the same day and date ("24 Dec: Low Mass" and
  * "24 Dec: 1st Mass at Midnight" become one group) so the home page can show a
@@ -120,9 +143,7 @@ export const groupMasses = (
 ): MassGroup[] => {
   const groups: MassGroup[] = []
   masses.forEach((m, i) => {
-    const match = /^(\d{1,2} [A-Za-z]{3,9}):\s*(.*)$/.exec(m.description ?? '')
-    const date = match ? match[1] : ''
-    const label = match ? match[2] : (m.description ?? '')
+    const { date, label } = splitDatePrefix(m.description)
     const item = { key: m.id ?? `${m.day}-${m.time}-${i}`, time: m.time, label }
     const last = groups[groups.length - 1]
     if (last && last.day === m.day && last.date === date) last.items.push(item)

@@ -4,7 +4,7 @@ import { cache } from 'react'
 
 import type { AnnouncementBanner, Event, Feast, HomePage, MassSchedule, Post, SiteSetting } from '@/payload-types'
 
-import { CATEGORY_LABELS } from './format'
+import { CATEGORY_LABELS, capeTownDay } from './format'
 import { getPayloadClient } from './payload'
 import { TAGS } from './tags'
 
@@ -19,7 +19,7 @@ import { TAGS } from './tags'
 
 const isDraft = async () => (await draftMode()).isEnabled
 
-const capeTownToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(new Date())
+const capeTownToday = () => capeTownDay(new Date())
 
 const fetchSiteSettings = unstable_cache(
   async (): Promise<SiteSetting> => {
@@ -151,6 +151,30 @@ const fetchNavCategories = unstable_cache(
 
 /** The categories to list in the news navigation: all, minus the empty hidden-when-empty ones. */
 export const getNavCategories = cache(async (): Promise<string[]> => fetchNavCategories())
+
+// The chapel's own sheets are posted as "Chapel notices and Mass times: …".
+const fetchLatestNoticeSlug = unstable_cache(
+  async (): Promise<string | null> => {
+    const payload = await getPayloadClient()
+    const { docs } = await payload.find({
+      collection: 'posts',
+      depth: 0,
+      limit: 1,
+      sort: '-publishedAt',
+      where: { and: [{ _status: { equals: 'published' } }, { title: { contains: 'chapel notice' } }] },
+      select: { slug: true },
+    })
+    return docs[0]?.slug ?? null
+  },
+  ['latest-chapel-notice'],
+  { tags: [TAGS.posts], revalidate: false },
+)
+
+/** Where to send visitors while no Mass times are listed: the latest chapel notice, else the News. */
+export const getMassNoticeHref = cache(async (): Promise<string> => {
+  const slug = await fetchLatestNoticeSlug()
+  return slug ? `/news/${slug}` : '/news'
+})
 
 const fetchPostBySlug = async (slug: string, draft: boolean): Promise<Post | null> => {
   const payload = await getPayloadClient()

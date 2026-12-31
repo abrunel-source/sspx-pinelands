@@ -64,7 +64,10 @@ export const MassSchedule: GlobalConfig = {
               name: 'description',
               type: 'text',
               defaultValue: 'Holy Mass',
-              admin: { width: '50%' },
+              admin: {
+                width: '50%',
+                description: 'For a Mass on one date, start with it: “3 Jan: Sung Mass”. It leaves the site the day after.',
+              },
             },
           ],
         },
@@ -76,7 +79,7 @@ export const MassSchedule: GlobalConfig = {
         {
           name: 'highlight',
           type: 'checkbox',
-          admin: { description: 'Show this Mass in the dark card, and in the notice bar.' },
+          admin: { description: 'Mark this day in burgundy, and prefer this Mass in the notice bar.' },
         },
       ],
     },

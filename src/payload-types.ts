@@ -1288,10 +1288,13 @@ export interface MassSchedule {
   masses: {
     day: 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
     time: string;
+    /**
+     * For a Mass on one date, start with it: “3 Jan: Sung Mass”. It leaves the site the day after.
+     */
     description?: string | null;
     note?: string | null;
     /**
-     * Show this Mass in the dark card, and in the notice bar.
+     * Mark this day in burgundy, and prefer this Mass in the notice bar.
      */
     highlight?: boolean | null;
     id?: string | null;
