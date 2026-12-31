@@ -38,7 +38,7 @@
   ],
   "home": {
     "show": true,
-    "text": "A worldwide Marian association of young women who wish to respond to Our Lord’s two requests, made by Our Lady in Fatima. They meet each month at our chapel.",
+    "text": "A worldwide Marian association of young women who wish to respond to Our Lord’s two requests, made by Our Lady at Fatima. They meet each month at our chapel.",
     "heading": "The Saint Andrew Society",
     "image_id": 1,
     "button_label": "Meet the Society"
@@ -120,7 +120,7 @@
   "society": {
     "id": 1,
     "_status": "published",
-    "join_text": "If you, or your daughter, would like to know more, send Catherine a message on WhatsApp.",
+    "join_text": "If you, or your daughter, would like to know more, send the SAS leader a message on WhatsApp.",
     "created_at": "2026-12-31T09:49:10.765+00:00",
     "hero_intro": "A worldwide Marian association of young women, meeting each month at our chapel in Pinelands.",
     "hero_motto": "Ave Cor Mariae",
@@ -139,7 +139,7 @@
     "meeting_place": "2A St Stephens Road, Pinelands",
     "meta_image_id": null,
     "groups_heading": "For young women",
-    "requests_intro": "The Saint Andrew Society (S.A.S.) is a moral union of young women who wish to respond to Our Lord’s two pressing requests made by Our Lady in Fatima:",
+    "requests_intro": "The Saint Andrew Society (S.A.S.) is a moral union of young women who wish to respond to Our Lord’s two pressing requests made by Our Lady at Fatima:",
     "gallery_heading": "In pictures",
     "origins_heading": "From Argentina to the world",
     "meta_description": "A worldwide Marian association of young women aged 12 to 30, meeting each month at the chapel of Our Lady of the Blessed Sacrament in Pinelands, Cape Town.",

@@ -2,7 +2,7 @@
 import { getImageProps } from 'next/image'
 
 import type { Media, SaintAndrewSociety } from '@/payload-types'
-import { ALTAR_CROP_ALT, ALTAR_PHOTO, contactHref, upcomingMeeting, whatsappHref } from '@/lib/society'
+import { ALTAR_CROP_ALT, ALTAR_PHOTO, CONTACT_LABEL, contactHref, upcomingMeeting, whatsappHref } from '@/lib/society'
 import { formatEventWhen } from '@/lib/format'
 
 import { MediaImage, toSrc } from './MediaImage'
@@ -81,7 +81,7 @@ export const JoinNumber = ({ join }: { join: SaintAndrewSociety['join'] }) => {
   if (!href) return null
   return (
     <p className="sas-phone">
-      WhatsApp <a href={href}>{join?.contactPhone}</a>
+      <a href={href}>{CONTACT_LABEL}</a>
     </p>
   )
 }

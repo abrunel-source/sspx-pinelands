@@ -5,7 +5,7 @@ import { MediaImage } from '@/components/site/MediaImage'
 import { Divider } from '@/components/site/Ornament'
 import { Crest, JoinLink, JoinNumber, LadyFrame, meetingText } from '@/components/site/Society'
 import { getSaintAndrewSociety } from '@/lib/queries'
-import { SOCIETY_PATH, consentedPhotos, contactHref } from '@/lib/society'
+import { CONTACT_LABEL, SOCIETY_PATH, consentedPhotos, contactHref } from '@/lib/society'
 
 // Cached indefinitely: refreshed when an editor publishes (src/hooks/revalidate.ts) and daily by
 // /cron/daily, which is what takes a past meeting date down.
@@ -162,7 +162,7 @@ export default async function SaintAndrewSocietyPage() {
             {meeting?.note && <p className="sas-meeting-note">{meeting.note}</p>}
             <div className="actions">
               <a href={contactHref(join?.contactPhone)} className="btn btn-gold">
-                Message Catherine on WhatsApp
+                {CONTACT_LABEL}
               </a>
             </div>
           </div>

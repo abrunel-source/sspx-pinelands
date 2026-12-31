@@ -2,7 +2,7 @@
 // database) and by the content migration (existing database).
 import type { HomePage, SaintAndrewSociety } from '@/payload-types'
 
-import { ALTAR_PHOTO, CATHERINE_PHONE, JOIN_TEXT } from '../lib/society'
+import { ALTAR_PHOTO, JOIN_TEXT, LEADER_PHONE } from '../lib/society'
 
 export const CREST_ALT =
   'Official crest of the Saint Andrew Society: a gold crown over a blue and white shield with the Sacred Heart, a dark saltire and the motto Ave Cor Mariae'
@@ -29,7 +29,7 @@ export const societyContent = (media: Record<string, number>): Partial<SaintAndr
     crest: media['sas-crest.webp'],
     crestFallback: media['sas-crest.png'],
     intro:
-      'The Saint Andrew Society (S.A.S.) is a moral union of young women who wish to respond to Our Lord’s two pressing requests made by Our Lady in Fatima:',
+      'The Saint Andrew Society (S.A.S.) is a moral union of young women who wish to respond to Our Lord’s two pressing requests made by Our Lady at Fatima:',
     firstRequest: 'God wishes to establish in the world the devotion to my Immaculate Heart.',
     secondRequest: 'You at least try to console me.',
   },
@@ -67,7 +67,7 @@ export const societyContent = (media: Record<string, number>): Partial<SaintAndr
     heading: 'Come along',
     text: JOIN_TEXT,
     buttonLabel: 'Ask about joining',
-    contactPhone: CATHERINE_PHONE,
+    contactPhone: LEADER_PHONE,
   },
   meta: {
     title: 'The Saint Andrew Society · SSPX Cape Town',
@@ -79,7 +79,7 @@ export const societyContent = (media: Record<string, number>): Partial<SaintAndr
 export const societyHomeTab = (media: Record<string, number>): NonNullable<HomePage['saintAndrewSociety']> => ({
   show: true,
   heading: 'The Saint Andrew Society',
-  text: 'A worldwide Marian association of young women who wish to respond to Our Lord’s two requests, made by Our Lady in Fatima. They meet each month at our chapel.',
+  text: 'A worldwide Marian association of young women who wish to respond to Our Lord’s two requests, made by Our Lady at Fatima. They meet each month at our chapel.',
   image: media[ALTAR_PHOTO],
   buttonLabel: 'Meet the Society',
 })

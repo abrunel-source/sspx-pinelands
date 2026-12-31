@@ -30,6 +30,7 @@ import * as migration_20261231_100000_saint_andrew_society from './20261231_1000
 import * as migration_20261231_100100_saint_andrew_society_content from './20261231_100100_saint_andrew_society_content';
 import * as migration_20261231_100200_saint_andrew_society_whatsapp from './20261231_100200_saint_andrew_society_whatsapp';
 import * as migration_20261231_100300_saint_andrew_society_golive from './20261231_100300_saint_andrew_society_golive';
+import * as migration_20261231_100400_saint_andrew_society_wording from './20261231_100400_saint_andrew_society_wording';
 
 export const migrations = [
   {
@@ -191,5 +192,10 @@ export const migrations = [
     up: migration_20261231_100300_saint_andrew_society_golive.up,
     down: migration_20261231_100300_saint_andrew_society_golive.down,
     name: '20261231_100300_saint_andrew_society_golive',
+  },
+  {
+    up: migration_20261231_100400_saint_andrew_society_wording.up,
+    down: migration_20261231_100400_saint_andrew_society_wording.down,
+    name: '20261231_100400_saint_andrew_society_wording',
   },
 ];

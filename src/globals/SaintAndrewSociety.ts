@@ -2,7 +2,7 @@ import type { Field, GlobalConfig } from 'payload'
 
 import { enforceGlobalPublish, globalAccess, publishedOrNotFound } from '../access/permissions'
 import { revalidateGlobal } from '../hooks/revalidate'
-import { CATHERINE_PHONE, JOIN_TEXT, SOCIETY_PATH, validateConsent } from '../lib/society'
+import { JOIN_TEXT, LEADER_PHONE, SOCIETY_PATH, validateConsent } from '../lib/society'
 import { TAGS } from '../lib/tags'
 import { previewPath } from '../lib/url'
 
@@ -201,10 +201,10 @@ export const SaintAndrewSociety: GlobalConfig = {
               name: 'contactPhone',
               label: 'WhatsApp number for the Society (optional)',
               type: 'text',
-              defaultValue: CATHERINE_PHONE,
+              defaultValue: LEADER_PHONE,
               admin: {
                 description:
-                  'The Society’s WhatsApp buttons open a message to this number. Only with the consent of the person it belongs to. Left empty, they message Catherine.',
+                  'The Society’s WhatsApp buttons open a message to this number. Only with the consent of the person it belongs to. Left empty, they message the SAS leader.',
               },
             },
             image('image', 'Wide photo at the bottom'),

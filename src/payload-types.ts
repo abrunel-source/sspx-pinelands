@@ -1397,7 +1397,7 @@ export interface SaintAndrewSociety {
     text?: string | null;
     buttonLabel?: string | null;
     /**
-     * The Society’s WhatsApp buttons open a message to this number. Only with the consent of the person it belongs to. Left empty, they message Catherine.
+     * The Society’s WhatsApp buttons open a message to this number. Only with the consent of the person it belongs to. Left empty, they message the SAS leader.
      */
     contactPhone?: string | null;
     image?: (number | null) | Media;

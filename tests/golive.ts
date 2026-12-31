@@ -141,12 +141,13 @@ await check('go-live seed: an empty database is left to the seed', async () => {
   assert.deepEqual(t.statements, [])
 })
 
-await check('go-live seed: registered to run right after the three Society migrations', async () => {
+await check('go-live seed: registered to run right after the three Society migrations, the wording last', async () => {
   const { migrations } = await import('../src/migrations')
-  assert.deepEqual(migrations.map((m) => m.name).slice(-4), [
+  assert.deepEqual(migrations.map((m) => m.name).slice(-5), [
     '20261231_100000_saint_andrew_society',
     '20261231_100100_saint_andrew_society_content',
     '20261231_100200_saint_andrew_society_whatsapp',
     '20261231_100300_saint_andrew_society_golive',
+    '20261231_100400_saint_andrew_society_wording',
   ])
 })

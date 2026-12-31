@@ -184,7 +184,7 @@ export const HomePage: GlobalConfig = {
               name: 'text',
               type: 'textarea',
               defaultValue:
-                'A worldwide Marian association of young women who wish to respond to Our Lord’s two requests, made by Our Lady in Fatima. They meet each month at our chapel.',
+                'A worldwide Marian association of young women who wish to respond to Our Lord’s two requests, made by Our Lady at Fatima. They meet each month at our chapel.',
             },
             image('image', 'Photo in the arch (upright).'),
             { name: 'buttonLabel', type: 'text', defaultValue: 'Meet the Society' },

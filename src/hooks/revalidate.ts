@@ -29,22 +29,33 @@ const safeExpireTags = (tags: readonly string[]) => {
   }
 }
 
+/**
+ * True when nothing visitors see has changed: a new draft, or a draft save, which
+ * leaves the published document alone. Unpublishing also ends as a draft but is
+ * not a draft save. previousDoc cannot tell the two apart: it is the latest
+ * version, so a draft whenever an autosave sits on top of the published one.
+ */
+export const isDraftSave = (
+  doc: { _status?: string | null },
+  req: { query?: Record<string, unknown> },
+  operation?: string,
+): boolean => doc._status === 'draft' && (operation === 'create' || String(req.query?.draft) === 'true')
+
 /** Every page shows the header, footer and Mass times, so refresh the whole site. */
 export const revalidateGlobal =
   (tag: string): GlobalAfterChangeHook =>
-  ({ doc, previousDoc, req }) => {
+  ({ doc, req }) => {
     // Globals without drafts have no _status: always refresh.
-    const draftOnly = doc._status === 'draft' && previousDoc?._status !== 'published'
-    if (!req.context.disableRevalidate && !draftOnly) {
+    if (!req.context.disableRevalidate && !isDraftSave(doc, req)) {
       safeExpireTags([tag])
       safeRevalidate('/', 'layout')
     }
     return doc
   }
 
-export const revalidatePost: CollectionAfterChangeHook = ({ doc, previousDoc, req }) => {
+export const revalidatePost: CollectionAfterChangeHook = ({ doc, previousDoc, req, operation }) => {
   if (req.context.disableRevalidate) return doc
-  if (doc._status === 'published' || previousDoc?._status === 'published') {
+  if (!isDraftSave(doc, req, operation)) {
     safeExpireTags([TAGS.posts])
     safeRevalidate('/')
     safeRevalidate('/news')
@@ -69,10 +80,9 @@ export const revalidatePostDelete: CollectionAfterDeleteHook = ({ doc, req }) =>
 
 export const revalidateHome =
   (tag: string): CollectionAfterChangeHook =>
-  ({ doc, previousDoc, req }) => {
+  ({ doc, req, operation }) => {
     // Collections without drafts (feasts) have no _status: always refresh.
-    const draftOnly = doc._status === 'draft' && previousDoc?._status !== 'published'
-    if (!req.context.disableRevalidate && !draftOnly) {
+    if (!req.context.disableRevalidate && !isDraftSave(doc, req, operation)) {
       safeExpireTags([tag])
       safeRevalidate('/')
     }

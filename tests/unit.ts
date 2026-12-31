@@ -1,7 +1,11 @@
 // Run with: npm run test:unit  (no database or network needed)
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
 
 import { assert, check, finish } from './harness'
+
+// The Next.js server sets this global; its cache needs it, and reads it on import.
+Object.assign(globalThis, { AsyncLocalStorage })
 
 // Fake, obviously non-secret values built at run time.
 process.env.PAYFAST_MERCHANT_ID = '10000100'
@@ -405,11 +409,11 @@ await check('WhatsApp link: local number, filled-in message, nothing without a n
   assert.equal(society.whatsappHref(null), null)
   assert.equal(society.whatsappHref('ask at the door'), null)
 })
-await check('Society contact links go to Catherine on WhatsApp when the CMS has no usable number', () => {
-  const catherine =
+await check('Society contact links go to the SAS leader on WhatsApp when the CMS has no usable number', () => {
+  const leader =
     'https://wa.me/27648802882?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20joining%20the%20Saint%20Andrew%20Society'
-  assert.equal(society.CATHERINE_WHATSAPP, catherine)
-  for (const phone of ['', null, undefined, 'ask at the door']) assert.equal(society.contactHref(phone), catherine)
+  assert.equal(society.LEADER_WHATSAPP, leader)
+  for (const phone of ['', null, undefined, 'ask at the door']) assert.equal(society.contactHref(phone), leader)
   assert.match(society.contactHref('082 123 4567'), /^https:\/\/wa\.me\/27821234567\?/)
 })
 await check('Society pages never link to the chapel contact form or visit section', async () => {
@@ -420,7 +424,11 @@ await check('Society pages never link to the chapel contact form or visit sectio
     ),
   )
   assert.ok(!/#contact|#visit|\/contact\b|chapel contact|Contact the chapel|Find the chapel/i.test(page + parts))
-  assert.match(page, /contactHref\(join\?\.contactPhone\)[^>]*>\s*Message Catherine on WhatsApp/)
+  assert.match(page, /contactHref\(join\?\.contactPhone\)[^>]*>\s*\{CONTACT_LABEL\}/)
+  // The contact line under the join buttons is the same words, not the number.
+  assert.match(parts, /<a href=\{href\}>\{CONTACT_LABEL\}<\/a>/)
+  assert.equal(society.CONTACT_LABEL, 'WhatsApp the SAS leader')
+  assert.ok(!/Catherine|MacDonald/i.test(page + parts))
 })
 await check('a past meeting date is dropped once its Cape Town day is over', () => {
   const startsAt = '2027-01-16T08:00:00.000Z'
@@ -450,7 +458,7 @@ await check('seeded content: Sassians only, WhatsApp number, empty gallery, no e
   assert.equal(content.meeting?.toBeConfirmedText, 'Dates shared on WhatsApp')
   assert.equal(content.join?.contactPhone, '064 880 2882')
   assert.equal(content.join?.text, society.JOIN_TEXT)
-  assert.match(society.JOIN_TEXT, /send Catherine a message on WhatsApp/)
+  assert.match(society.JOIN_TEXT, /send the SAS leader a message on WhatsApp/)
   assert.equal(content.join?.safeguarding, undefined)
   assert.equal(content.join?.image, undefined)
   assert.equal(content.aims?.photos, undefined)
@@ -589,26 +597,133 @@ await check('schema migration matches the Payload config', async () => {
     found.push(`fk "${name}" "${fk}" ("${column}") "${target}" ${onDelete}`)
   }
 
-  // Later migrations only change column defaults: apply them on top.
-  const later = await readFile(new URL('../src/migrations/20261231_100200_saint_andrew_society_whatsapp.ts', import.meta.url), 'utf8')
-  const laterUp = later.slice(later.indexOf('export async function up'), later.indexOf('export async function down'))
-  const defaults = [...laterUp.matchAll(/ALTER TABLE "(\w+)" ALTER COLUMN "(\w+)" SET DEFAULT ('(?:[^']|'')*');/g)]
-  assert.equal(defaults.length, 4)
-  for (const [, name, column, value] of defaults) {
-    const prefix = `column ${name}: "${column}" varchar`
-    const at = found.findIndex((f) => f === prefix || f.startsWith(`${prefix} DEFAULT `))
-    assert.ok(at >= 0, `no ${prefix}`)
-    found[at] = `${prefix} DEFAULT ${value}`
+  // Later migrations only change column defaults: apply them on top, in order.
+  for (const file of ['20261231_100200_saint_andrew_society_whatsapp', '20261231_100400_saint_andrew_society_wording']) {
+    const later = await readFile(new URL(`../src/migrations/${file}.ts`, import.meta.url), 'utf8')
+    const laterUp = later.slice(later.indexOf('export async function up'), later.indexOf('export async function down'))
+    const defaults = [...laterUp.matchAll(/ALTER TABLE "(\w+)" ALTER COLUMN "(\w+)" SET DEFAULT ('(?:[^']|'')*');/g)]
+    assert.equal(defaults.length, 4, file)
+    for (const [, name, column, value] of defaults) {
+      const prefix = `column ${name}: "${column}" varchar`
+      const at = found.findIndex((f) => f === prefix || f.startsWith(`${prefix} DEFAULT `))
+      assert.ok(at >= 0, `no ${prefix}`)
+      found[at] = `${prefix} DEFAULT ${value}`
+    }
   }
-  // The saved text is rewritten to the same words the config now starts with.
-  assert.ok(laterUp.includes(`SET "join_text" = '${society.JOIN_TEXT}'`))
-  assert.ok(laterUp.includes(`SET "version_join_text" = '${society.JOIN_TEXT}'`))
+
+  // No Postgres here: a mistyped column in the wording migration would only fail on deploy.
+  const wording = await import('../src/migrations/20261231_100400_saint_andrew_society_wording')
+  for (const [table, columns] of [
+    ['home_page', wording.HOME_COLUMNS],
+    ['_home_page_v', wording.HOME_COLUMNS.map((c) => `version_${c}`)],
+    ['saint_andrew_society', wording.SOCIETY_COLUMNS],
+    ['_saint_andrew_society_v', wording.SOCIETY_COLUMNS.map((c) => `version_${c}`)],
+  ] as const) {
+    const real = new Map(Object.values(tables[table].columns).map((c) => [c.name, c.type]))
+    for (const column of columns) assert.equal(real.get(column), 'varchar', `${table}.${column}`)
+  }
 
   const missing = wanted.filter((w) => !found.includes(w))
   const extra = found.filter((f) => !wanted.includes(f))
   if (missing.length || extra.length) console.log(['MISSING', ...missing, 'EXTRA', ...extra].join('\n'))
   assert.ok(wanted.length > 100, `only ${wanted.length} expected items`)
   assert.equal(missing.length + extra.length, 0, `${missing.length} missing, ${extra.length} extra`)
+})
+
+// ---- approved wording --------------------------------------------------------------
+const wording = await import('../src/migrations/20261231_100400_saint_andrew_society_wording')
+/** What the migration's chain of SQL replace() calls does to one value. */
+const reworded = (text: string) => wording.REPLACEMENTS.reduce((value, [from, to]) => value.replaceAll(from, to), text)
+
+await check('wording: the leader is never named and the requests were made at Fatima', async () => {
+  const { default: snapshot } = await import('../src/seed/society-snapshot.json', { with: { type: 'json' } })
+  const media = { 'hero-altar.jpg': 1, 'sas-crest.webp': 2, 'sas-crest.png': 3 }
+  const starting = JSON.stringify([sasSeed.societyContent(media), sasSeed.societyHomeTab(media), snapshot, society.JOIN_TEXT])
+  assert.ok(!/Catherine|MacDonald|in Fatima/i.test(starting), starting.match(/.{40}(Catherine|MacDonald|in Fatima).{40}/i)?.[0])
+  assert.match(starting, /made by Our Lady at Fatima/)
+})
+await check('wording: saved preview text is brought to the new wording, other text is kept', () => {
+  const home = 'Our Lord’s two requests, made by Our Lady in Fatima. They meet each month at our chapel.'
+  assert.equal(reworded(home), home.replace('in Fatima', 'at Fatima'))
+  assert.equal(reworded('If you, or your daughter, would like to know more, send Catherine a message on WhatsApp.'), society.JOIN_TEXT)
+  for (const before of ['WhatsApp Catherine MacDonald', 'Message Catherine on WhatsApp', 'WhatsApp Catherine']) {
+    assert.equal(reworded(before), society.CONTACT_LABEL, before)
+  }
+  assert.equal(reworded('Ask Catherine MacDonald about the walk.'), 'Ask the SAS leader about the walk.')
+  const unrelated = 'Feast of St Catherine of Alexandria. Editor’s own words.'
+  assert.equal(reworded(unrelated), unrelated)
+  for (const [, to] of wording.REPLACEMENTS) assert.equal(reworded(to), to, `not safe to repeat: ${to}`)
+})
+await check('wording migration: published text and latest drafts only, nothing else written', async () => {
+  const { PgDialect } = await import('@payloadcms/db-postgres/drizzle/pg-core')
+  const run: { sql: string; params: unknown[] }[] = []
+  await wording.up({ db: { execute: async (query: never) => void run.push(new PgDialect().sqlToQuery(query)) } } as never)
+  const updates = run.filter((q) => q.sql.startsWith('UPDATE'))
+  assert.equal(run.length, 5)
+  assert.deepEqual(updates.map((q) => q.sql.match(/^UPDATE "(\w+)"/)![1]), ['home_page', '_home_page_v', 'saint_andrew_society', '_saint_andrew_society_v'])
+  for (const [i, q] of updates.entries()) {
+    assert.equal(q.sql.endsWith('WHERE "latest" = true;'), i % 2 === 1, q.sql.slice(-60))
+    assert.deepEqual(q.params.slice(0, 2), [...wording.REPLACEMENTS[0]])
+  }
+  // Placeholders are filled from the inside out, so each column takes the list in order.
+  assert.equal(updates[0].params.length, wording.HOME_COLUMNS.length * wording.REPLACEMENTS.length * 2)
+})
+
+// ---- the data cache -----------------------------------------------------------------
+const { TAGS, cacheKey } = await import('../src/lib/tags')
+
+await check('cache: a new deployment never reads what an older one stored (the missing ?asOf section)', async () => {
+  const { unstable_cache } = await import('next/cache.js')
+  // One store shared by every deployment, as Vercel's data cache is.
+  const store = new Map<string, unknown>()
+  const incremental = {
+    generateSimpleCacheKey: async (key: string) => key,
+    get: async (key: string) => (store.has(key) ? { value: store.get(key), isStale: false } : null),
+    set: async (key: string, value: unknown) => void store.set(key, value),
+  }
+  const globals = globalThis as { __incrementalCache?: unknown }
+  globals.__incrementalCache = incremental
+  try {
+    // The same compiled read in each deployment; only the database has moved on.
+    let database = 'no Society section'
+    const read = (keys: string[]) => unstable_cache(async () => database, keys, { tags: [TAGS.homePage], revalidate: false })()
+    const older = { VERCEL_DEPLOYMENT_ID: 'dpl_older' }
+    const newer = { VERCEL_DEPLOYMENT_ID: 'dpl_newer' }
+    assert.equal(await read(['home-page']), 'no Society section')
+    assert.equal(await read(cacheKey('home-page', older)), 'no Society section')
+    database = 'Society section'
+    assert.equal(await read(['home-page']), 'no Society section', 'a fixed key keeps the old entry')
+    assert.equal(await read(cacheKey('home-page', older)), 'no Society section', 'cached within a deployment')
+    assert.equal(await read(cacheKey('home-page', newer)), 'Society section')
+    assert.deepEqual(cacheKey('home-page', { VERCEL_URL: 'x.vercel.app' }), ['home-page', 'x.vercel.app'])
+    assert.deepEqual(cacheKey('home-page', {}), ['home-page', 'local'])
+  } finally {
+    delete globals.__incrementalCache
+  }
+})
+await check('cache: every cached read is keyed by the deployment', async () => {
+  const { readFile, readdir } = await import('node:fs/promises')
+  const root = new URL('../src/', import.meta.url)
+  let cached = 0
+  for (const file of await readdir(root, { recursive: true })) {
+    if (!/\.tsx?$/.test(file)) continue
+    const source = await readFile(new URL(file, root), 'utf8')
+    const reads = source.match(/\bunstable_cache\(/g)?.length ?? 0
+    assert.equal(source.match(/^ {2}cacheKey\('[\w-]+'\),$/gm)?.length ?? 0, reads, file)
+    cached += reads
+  }
+  assert.ok(cached >= 12, `only ${cached}`)
+})
+await check('cache: unpublishing refreshes the site even with a newer autosaved draft; draft saves do not', async () => {
+  const { isDraftSave } = await import('../src/hooks/revalidate')
+  const draft = { _status: 'draft' }
+  // Admin autosave and Save draft send ?draft=true; Unpublish does not.
+  assert.equal(isDraftSave(draft, { query: { draft: 'true' } }), true)
+  assert.equal(isDraftSave(draft, { query: { unpublishAllLocales: 'false' } }), false)
+  assert.equal(isDraftSave(draft, { query: {} }), false)
+  assert.equal(isDraftSave(draft, {}, 'create'), true)
+  assert.equal(isDraftSave({ _status: 'published' }, { query: { draft: 'true' } }), false)
+  assert.equal(isDraftSave({}, { query: {} }, 'create'), false)
 })
 
 // ---- go-live seed ----------------------------------------------------------------

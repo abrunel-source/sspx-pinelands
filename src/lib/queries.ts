@@ -17,7 +17,7 @@ import type { ResourceSlug } from '../access/resources'
 import { CATEGORY_LABELS, capeTownDay } from './format'
 import { getPayloadClient } from './payload'
 import { draftGlobal, draftViewer, nextEvent, postBySlug, publishedGlobal } from './reads'
-import { TAGS } from './tags'
+import { TAGS, cacheKey } from './tags'
 
 // All reads go through the server-side Local API. Drafts are only returned in
 // preview (draft) mode, to an editor who is still signed in and whose role may
@@ -43,7 +43,7 @@ const fetchSiteSettings = unstable_cache(
     const payload = await getPayloadClient()
     return payload.findGlobal({ slug: 'site-settings', depth: 0 })
   },
-  ['site-settings'],
+  cacheKey('site-settings'),
   { tags: [TAGS.siteSettings], revalidate: false },
 )
 
@@ -51,7 +51,7 @@ export const getSiteSettings = cache(async (): Promise<SiteSetting> => fetchSite
 
 const fetchMassSchedulePublished = unstable_cache(
   async () => publishedGlobal(await getPayloadClient(), 'mass-schedule', 0),
-  ['mass-schedule'],
+  cacheKey('mass-schedule'),
   { tags: [TAGS.massSchedule], revalidate: false },
 )
 
@@ -66,7 +66,7 @@ export const getMassSchedule = cache(async (): Promise<MassSchedule> => {
 
 const fetchHomePagePublished = unstable_cache(
   async () => publishedGlobal(await getPayloadClient(), 'home-page', 1),
-  ['home-page'],
+  cacheKey('home-page'),
   { tags: [TAGS.homePage], revalidate: false },
 )
 
@@ -75,11 +75,9 @@ export const getHomePage = cache(async (): Promise<HomePage | null> => {
   return viewer ? draftGlobal(await getPayloadClient(), 'home-page', 1, viewer) : fetchHomePagePublished()
 })
 
-// Vercel keeps the data cache across deployments and a migration does not
-// revalidate it: change the second key part when a migration rewrites content.
 const fetchSaintAndrewSocietyPublished = unstable_cache(
   async () => publishedGlobal(await getPayloadClient(), 'saint-andrew-society', 1),
-  ['saint-andrew-society', '20261231-whatsapp'],
+  cacheKey('saint-andrew-society'),
   { tags: [TAGS.saintAndrewSociety], revalidate: false },
 )
 
@@ -95,7 +93,7 @@ const fetchAnnouncementBanner = unstable_cache(
     const payload = await getPayloadClient()
     return payload.findGlobal({ slug: 'announcement-banner', depth: 1 })
   },
-  ['announcement-banner'],
+  cacheKey('announcement-banner'),
   { tags: [TAGS.announcementBanner], revalidate: false },
 )
 
@@ -104,7 +102,7 @@ export const getAnnouncementBanner = cache(async (): Promise<AnnouncementBanner>
 // "Next event" moves on with the clock, so the cache key carries the Cape Town date.
 const fetchNextEventPublished = unstable_cache(
   async (_day: string) => nextEvent(await getPayloadClient(), null),
-  ['next-event'],
+  cacheKey('next-event'),
   { tags: [TAGS.events], revalidate: false },
 )
 
@@ -136,7 +134,7 @@ const fetchPosts = unstable_cache(
       },
     })
   },
-  ['posts'],
+  cacheKey('posts'),
   { tags: [TAGS.posts], revalidate: false },
 )
 
@@ -161,7 +159,7 @@ const fetchNavCategories = unstable_cache(
     }
     return Object.keys(CATEGORY_LABELS).filter((c) => !hidden.includes(c))
   },
-  ['nav-categories'],
+  cacheKey('nav-categories'),
   { tags: [TAGS.posts], revalidate: false },
 )
 
@@ -182,7 +180,7 @@ const fetchLatestNoticeSlug = unstable_cache(
     })
     return docs[0]?.slug ?? null
   },
-  ['latest-chapel-notice'],
+  cacheKey('latest-chapel-notice'),
   { tags: [TAGS.posts], revalidate: false },
 )
 
@@ -194,7 +192,7 @@ export const getMassNoticeHref = cache(async (): Promise<string> => {
 
 const fetchPostBySlugPublished = unstable_cache(
   async (slug: string) => postBySlug(await getPayloadClient(), slug, null),
-  ['post-by-slug'],
+  cacheKey('post-by-slug'),
   { tags: [TAGS.posts], revalidate: false },
 )
 
@@ -216,7 +214,7 @@ const fetchUpcomingFeasts = unstable_cache(
     })
     return docs
   },
-  ['upcoming-feasts'],
+  cacheKey('upcoming-feasts'),
   { tags: [TAGS.feasts], revalidate: false },
 )
 
