@@ -118,7 +118,10 @@ export const collectionAccess = (slug: ResourceSlug, publicRead: PublicRead) => 
     if (!req.user) {
       if (publicRead === 'all') return true
       if (publicRead === 'published') return { _status: { equals: 'published' } }
-      if (publicRead === 'files') return Boolean(isReadingStaticFile)
+      // A query that matches every record, not `true`: Payload then loads the file's
+      // record and hands it to the storage handler. With `true`, the Vercel Blob handler
+      // looks the record up again as the visitor, is refused and answers 500.
+      if (publicRead === 'files') return isReadingStaticFile ? { id: { exists: true } } : false
       return false
     }
     return toAccessResult(req, await can(req, slug, 'read'))

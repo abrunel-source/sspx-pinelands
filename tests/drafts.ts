@@ -2,6 +2,8 @@
 // Payload (access rules, REST and GraphQL handlers, sign-in) over an in-memory
 // stand-in for the database. Imported by unit.ts.
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -10,6 +12,7 @@ import { assert, check } from './harness'
 process.env.PAYLOAD_SECRET ||= 'unit-test-only'
 
 const { getPayload, handleEndpoints, jwtSign } = await import('payload')
+const { vercelBlobStorage } = await import('@payloadcms/storage-vercel-blob')
 const { default: config } = await import('../src/payload.config')
 const reads = await import('../src/lib/reads')
 const mail = await import('../src/lib/donation-mail')
@@ -36,6 +39,7 @@ const matches = (doc: Doc, where?: Where): boolean =>
       if (operator === 'in') return [expected].flat().map(String).includes(String(actual))
       if (operator === 'greater_than') return String(actual) > String(expected)
       if (operator === 'greater_than_equal') return String(actual) >= String(expected)
+      if (operator === 'exists') return (actual !== undefined && actual !== null) === Boolean(expected)
       throw new Error(`operator ${operator} is not supported`)
     })
   })
@@ -94,7 +98,7 @@ const roles = [
   { id: 1, name: 'Editor', permissions: { homePage: all, massSchedule: all, siteSettings: all, posts: all, events: all, media: all } },
   { id: 2, name: 'No content', permissions: {} },
 ]
-const media = [{ id: 1, filename: 'photo.png', url: '/api/media/file/photo.png', mimeType: 'image/png', alt: 'LIBRARY-PHOTO', createdAt: PUBLISHED, updatedAt: PUBLISHED }]
+const media = [{ id: 1, filename: 'photo.png', url: '/api/media/file/photo.png', mimeType: 'image/png', alt: 'LIBRARY-PHOTO', sizes: { thumbnail: { filename: 'photo-400x300.png' } }, createdAt: PUBLISHED, updatedAt: PUBLISHED }]
 const collections: Record<string, Doc[]> = { users, roles, posts: main, events: main, media }
 
 type Args = { slug: string; global: string; collection: string; where?: Where }
@@ -362,6 +366,65 @@ await check('visitors can still open a media file by its address', async () => {
   } finally {
     upload.staticDir = saved
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// On Vercel the files are in Blob storage, served by the storage plugin's own handler.
+// The real plugin handler runs here against a local stand-in for the Blob service.
+await check('Blob storage: visitors open a file by its address and still cannot list the library', async () => {
+  const stored: Record<string, string> = { 'photo.png': 'BLOB-BYTES', 'photo-400x300.png': 'THUMB-BYTES' }
+  const blob = createServer((req, res) => {
+    const url = new URL(req.url!, 'http://127.0.0.1')
+    const asked = url.searchParams.get('url')
+    const name = (asked ? new URL(asked) : url).pathname.split('/').pop()!
+    const bytes = stored[name]
+    if (bytes === undefined) {
+      res.writeHead(404, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ error: { code: 'not_found' } }))
+    } else if (url.pathname === '/api') {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ url: asked, pathname: name, contentType: 'image/png', contentDisposition: 'inline', size: bytes.length, uploadedAt: PUBLISHED }))
+    } else {
+      res.writeHead(200, { 'Content-Type': 'image/png' })
+      res.end(bytes)
+    }
+  })
+  await new Promise<void>((done) => blob.listen(0, '127.0.0.1', done))
+  const origin = `http://127.0.0.1:${(blob.address() as AddressInfo).port}`
+  const keys = ['VERCEL_BLOB_API_URL', 'STORAGE_VERCEL_BLOB_BASE_URL'] as const
+  const env = keys.map((key) => process.env[key])
+  const upload = payload.collections.media.config.upload
+  const saved = upload.handlers
+  try {
+    process.env.VERCEL_BLOB_API_URL = `${origin}/api`
+    process.env.STORAGE_VERCEL_BLOB_BASE_URL = `${origin}/store`
+    const token = ['vercel_blob_rw', 'teststore', 'unittest'].join('_')
+    const plugged = await vercelBlobStorage({ collections: { media: true }, token })({ collections: [payload.collections.media.config] } as never)
+    upload.handlers = (plugged.collections![0].upload as typeof upload).handlers
+
+    for (const [name, bytes] of Object.entries(stored)) {
+      for (const headers of [undefined, await signedIn(1)]) {
+        const res = await rest(`/media/file/${name}`, headers)
+        assert.equal(res.status, 200, `${name}: ${res.status} ${res.body}`)
+        assert.equal(res.body, bytes)
+      }
+    }
+    for (const path of MEDIA_READS) {
+      const res = await rest(path)
+      assert.equal(res.status, 403, `${path}: ${res.status} ${res.body}`)
+    }
+    const listed = await graphql('{ allMedia { docs { filename } } }')
+    assert.ok(listed.includes('not allowed') && !listed.includes('photo.png'), listed)
+    const absent = await rest('/media/file/does-not-exist.png')
+    assert.equal(absent.status, 403, `${absent.status} ${absent.body}`)
+  } finally {
+    upload.handlers = saved
+    keys.forEach((key, i) => {
+      if (env[i] === undefined) delete process.env[key]
+      else process.env[key] = env[i]
+    })
+    blob.closeAllConnections()
+    blob.close()
   }
 })
 
