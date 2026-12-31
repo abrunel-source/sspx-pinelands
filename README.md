@@ -11,7 +11,7 @@ Website and content management system for the **Chapel of Our Lady of the Blesse
 | Area in the admin | What it controls |
 | --- | --- |
 | **Content › Home page** | Every heading, paragraph and photo on the home page. |
-| **Content › Mass schedule** | Mass times (home page schedule, hero box, footer), the First Fridays note, and an optional notice bar on every page. A description that starts with a date (`3 Jan: Sung Mass`) is a one-off Mass and leaves the site the day after; without one the row is a weekly time. |
+| **Content › Mass schedule** | Mass times (home page schedule, hero box, footer), the First Fridays note, and an optional notice bar on every page. A description that starts with a date (`3 Jan: Sung Mass`) is a one-off Mass and leaves the site at midnight after that day; without one the row is a weekly time. When none are left, the site says times will be published soon and links to the latest news post with "chapel notice" in its title, or to News. |
 | **Content › News & articles** | News posts with rich text, cover image, author, category and SEO fields. Old WordPress links redirect here. |
 | **Content › Events** | The next upcoming event appears in the Community section. Otherwise it reads "Coming soon". |
 | **Content › Media library** | Photos, with focal point and required alt text. |
@@ -119,14 +119,17 @@ npm run test:itn     # payment notifications against a migrated Postgres in DATA
 
 ## Automatic updates
 
-Two scheduled tasks keep the home page current without anyone editing it (schedules in `vercel.json`, in UTC):
+Scheduled tasks keep the home page current without anyone editing it (schedules in `vercel.json`, in UTC):
 
 | When (Cape Town) | What |
 | --- | --- |
 | Every day, 07:00 | Fetches the newest video from the chapel's YouTube channel (the Sunday homily) and shows it in the Homilies section. If YouTube's feed is down, it reads the channel's Videos page instead; if both fail, the last homily stays up. |
 | Fridays, 18:00 | Tops up **Feasts & calendar** for the next ten weeks from the 1962 Roman calendar ([Missale Meum](https://www.missalemeum.com)): Sundays and feasts of the first and second class, with their liturgical colours. Feasts added by hand are never changed and replace the automatic entry for that day. |
+| Every day, 00:05 | Marks the cached pages for a fresh render, so yesterday's Masses are gone. Visitors' browsers also drop them at midnight, on their own. |
 
-Both also run on every deploy, and can be run by hand with `npm run sync`. Set `CRON_SECRET` in Vercel so only Vercel's scheduler can trigger them.
+The homily and feast tasks also run on every deploy, and can be run by hand with `npm run sync`. Set `CRON_SECRET` in Vercel so only Vercel's scheduler can trigger the tasks; the 00:05 one does not run without it.
+
+**Seeing another day (Preview only).** On a Vercel Preview or in local development, `/?asOf=2026-12-14` shows the published Mass times as the home page would on that date. Production ignores it.
 
 ## Local development
 

@@ -9,9 +9,15 @@ import { timingSafeEqual } from 'crypto'
  * nothing is new, so this fallback is low-risk; setting CRON_SECRET closes it.
  */
 export const isAuthorisedCron = (request: Request) => {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return (request.headers.get('user-agent') ?? '').startsWith('vercel-cron/')
+  if (!process.env.CRON_SECRET) return (request.headers.get('user-agent') ?? '').startsWith('vercel-cron/')
+  return hasCronSecret(request)
+}
+
+/** The midnight refresh has no user-agent fallback: without the secret, nothing gets in. */
+export const isAuthorisedMidnightCron = (request: Request) => Boolean(process.env.CRON_SECRET) && hasCronSecret(request)
+
+const hasCronSecret = (request: Request) => {
   const given = Buffer.from(request.headers.get('authorization') ?? '')
-  const expected = Buffer.from(`Bearer ${secret}`)
+  const expected = Buffer.from(`Bearer ${process.env.CRON_SECRET}`)
   return given.length === expected.length && timingSafeEqual(given, expected)
 }

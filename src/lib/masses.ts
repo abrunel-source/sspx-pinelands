@@ -2,7 +2,7 @@
 //
 // A one-off Mass carries its date at the start of the description ("24 Dec: Low
 // Mass"); a row without one is a weekly time. "Today" is always the Cape Town
-// calendar day at the moment the page is rendered.
+// calendar day of the `now` passed in (see ./rollover).
 
 import type { MassSchedule } from '../payload-types'
 
@@ -70,7 +70,10 @@ export const upcomingMasses = <T extends Pick<MassRow, 'day' | 'description'>>(r
 }
 
 /** The notice bar: the editor's own text until its last day, otherwise the next accented Mass. */
-export const noticeText = ({ notice, noticeUntil, masses }: MassSchedule, now = new Date()) => {
+export const noticeText = (
+  { notice, noticeUntil, masses }: Pick<MassSchedule, 'notice' | 'noticeUntil' | 'masses'>,
+  now = new Date(),
+) => {
   const today = capeTownDay(now)
   if (notice && (!noticeUntil || today <= capeTownDay(new Date(noticeUntil)))) return notice
 

@@ -5,10 +5,11 @@ import Link from 'next/link'
 import { type AgendaDay, type AgendaGroup, dayAndMonth } from '@/lib/masses'
 
 /** Shown wherever Mass times would be, while none are published for the days ahead. */
-export const MassTimesPending = () => (
-  <p className="mass-pending">
-    Mass times for the coming days will be posted under <Link href="/news">News</Link>.
-  </p>
+export const MassTimesPending = ({ noticeHref, className }: { noticeHref: string; className?: string }) => (
+  <div className={className ? `mass-pending ${className}` : 'mass-pending'}>
+    <p>Upcoming Mass times will be published soon.</p>
+    <Link href={noticeHref}>{noticeHref === '/news' ? 'Read the News' : 'Read the latest chapel notice'}</Link>
+  </div>
 )
 
 const DateBadge = ({ day }: { day: AgendaDay }) => {
@@ -32,8 +33,8 @@ const DateBadge = ({ day }: { day: AgendaDay }) => {
   )
 }
 
-export const MassAgenda = ({ groups }: { groups: AgendaGroup[] }) => {
-  if (!groups.length) return <MassTimesPending />
+export const MassAgenda = ({ groups, noticeHref }: { groups: AgendaGroup[]; noticeHref: string }) => {
+  if (!groups.length) return <MassTimesPending noticeHref={noticeHref} className="is-section" />
   return (
     <div className="agenda">
       {groups.map((group) => (

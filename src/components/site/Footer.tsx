@@ -1,34 +1,26 @@
 import Link from 'next/link'
 
 import type { MassSchedule, SiteSetting } from '@/payload-types'
-import { groupMasses, telHref } from '@/lib/format'
-import { upcomingMasses } from '@/lib/masses'
+import { telHref } from '@/lib/format'
 import { payfastEnabled } from '@/lib/payfast'
+import type { MassClock } from '@/lib/rollover'
 
-import { MassTimesPending } from './MassAgenda'
+import { LiveFooterMasses } from './LiveMasses'
 
 /** Opens the giving window once PayFast is connected; otherwise scrolls to the Give section. */
 const giveHref = () => (payfastEnabled() ? '/#donate' : '/#give')
 
-const FooterMasses = ({ schedule }: { schedule: MassSchedule }) => {
-  const groups = groupMasses(upcomingMasses(schedule.masses ?? []))
-  if (!groups.length) return <MassTimesPending />
-  return (
-    <ul>
-      {groups.map((g) => (
-        <li key={g.key}>
-          <span className="when">
-            {g.day}
-            {g.date && ` ${g.date}`}
-          </span>
-          <span className="what">{g.items.map((it) => `${it.time}${it.label ? ` ${it.label}` : ''}`).join(', ')}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-export const Footer = ({ settings, schedule }: { settings: SiteSetting; schedule: MassSchedule }) => (
+export const Footer = ({
+  settings,
+  schedule,
+  clock,
+  noticeHref,
+}: {
+  settings: SiteSetting
+  schedule: MassSchedule
+  clock: MassClock
+  noticeHref: string
+}) => (
   <footer className="site-footer pat-night rule-top on-dark">
     <div className="container footer-grid">
       <div className="footer-col footer-brand">
@@ -45,7 +37,7 @@ export const Footer = ({ settings, schedule }: { settings: SiteSetting; schedule
       </div>
       <div className="footer-col footer-mass">
         <h2>Holy Mass</h2>
-        <FooterMasses schedule={schedule} />
+        <LiveFooterMasses rows={schedule.masses ?? []} clock={clock} noticeHref={noticeHref} />
       </div>
       <nav className="footer-col" aria-label="Footer">
         <h2>Explore</h2>

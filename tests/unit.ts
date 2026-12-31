@@ -293,4 +293,102 @@ await check('notice bar: never a past date; a custom notice lasts until its day'
   assert.equal(masses.noticeText(custom, new Date('2026-12-31T22:30:00Z')), 'This Sunday 3 Jan: Sung Mass at 9:00')
 })
 
+// ---- preview date override (/?asOf=) ------------------------------------------
+const asOf = await import('../src/lib/as-of')
+const preview = { VERCEL_ENV: 'preview', NODE_ENV: 'production' }
+
+await check('asOf: a real YYYY-MM-DD date is accepted on a Preview and in local development', () => {
+  assert.equal(asOf.asOfDay('2026-12-14', preview), '2026-12-14')
+  assert.equal(asOf.asOfDay('2028-02-29', preview), '2028-02-29')
+  assert.equal(asOf.asOfDay('2026-12-14', { NODE_ENV: 'development' }), '2026-12-14')
+})
+await check('asOf: anything but a real YYYY-MM-DD date is ignored', () => {
+  const bad = ['2026-02-30', '2027-02-29', '2026-13-01', '2026-00-10', '2026-12-00', '2026-12-32', '2026-1-5', '14-12-2026']
+  bad.push('2026/12/14', ' 2026-12-14', '2026-12-14 ', '2026-12-14T10:00:00Z', '1999-12-31', 'tomorrow', '')
+  for (const value of [...bad, undefined, null, 20261214, ['2026-12-14']]) {
+    assert.equal(asOf.asOfDay(value, preview), null, String(value))
+  }
+})
+await check('asOf: production, and a production build without VERCEL_ENV, ignore it', () => {
+  for (const env of [
+    { VERCEL_ENV: 'production', NODE_ENV: 'production' },
+    { VERCEL_ENV: 'production', NODE_ENV: 'development' },
+    { VERCEL_ENV: 'development', NODE_ENV: 'production' },
+    { NODE_ENV: 'production' },
+    {},
+  ]) {
+    assert.equal(asOf.asOfDay('2026-12-14', env), null, JSON.stringify(env))
+  }
+})
+await check('asOf proxy: rewrites on a Preview only, and never serves the dated route directly', async () => {
+  const { NextRequest } = await import('next/server.js')
+  const { proxy } = await import('../src/proxy')
+  const run = (path: string) => proxy(new NextRequest(`https://chapel.example.test${path}`)).headers
+  process.env.VERCEL_ENV = 'preview'
+  const rewritten = run('/?asOf=2026-12-14')
+  assert.equal(rewritten.get('x-middleware-rewrite'), 'https://chapel.example.test/as-of/2026-12-14')
+  assert.equal(rewritten.get('cache-control'), 'private, no-store')
+  assert.equal(run('/?asOf=2026-02-30').get('x-middleware-rewrite'), null)
+  assert.equal(run('/as-of/2026-12-14').get('location'), 'https://chapel.example.test/')
+  process.env.VERCEL_ENV = 'production'
+  assert.equal(run('/?asOf=2026-12-14').get('x-middleware-rewrite'), null)
+  assert.equal(run('/?asOf=2026-12-14').get('cache-control'), null)
+  delete process.env.VERCEL_ENV
+})
+
+// ---- midnight rollover -----------------------------------------------------------
+const rollover = await import('../src/lib/rollover')
+
+await check('rollover: today stays all day, and goes at midnight in Cape Town', () => {
+  const rows = [row('Thursday', '31 Dec: Low Mass'), row('Friday', '1 Jan: Sung Mass')]
+  const on = (instant: string) => kept(rows, rollover.capeTownNoon(rollover.rolloverDay('2026-12-31', new Date(instant))))
+  assert.deepEqual(on('2026-12-31T21:59:59Z'), ['31 Dec: Low Mass', '1 Jan: Sung Mass'])
+  assert.deepEqual(on('2026-12-31T22:00:00Z'), ['1 Jan: Sung Mass'])
+  assert.deepEqual(on('2027-01-01T22:00:00Z'), [])
+})
+await check('rollover: a device clock that is behind never brings a past Mass back', () => {
+  assert.equal(rollover.rolloverDay('2027-01-01', new Date('2026-12-20T10:00:00Z')), '2027-01-01')
+})
+await check('rollover: time left until the next midnight in Cape Town', () => {
+  assert.equal(rollover.msToCapeTownMidnight(new Date('2026-12-31T21:59:00Z')), 60_000)
+  assert.equal(rollover.msToCapeTownMidnight(new Date('2026-12-31T22:00:00Z')), 24 * 60 * 60 * 1000)
+})
+await check('rollover: reports on opening, at midnight and when the page is shown again, until stopped', () => {
+  const page = new EventTarget()
+  const view = new EventTarget()
+  let now = new Date('2026-12-31T21:59:00Z')
+  let pending: { run: () => void; ms: number } | null = null
+  const seen: string[] = []
+  const stop = rollover.watchDay('2026-12-30', (day) => seen.push(day), page, view, {
+    now: () => now,
+    set: (run, ms) => (pending = { run, ms }),
+    clear: () => (pending = null),
+  })
+  const timer = () => pending as unknown as { run: () => void; ms: number }
+  // A page cached yesterday moves on as soon as it is opened.
+  assert.deepEqual(seen, ['2026-12-31'])
+  assert.equal(timer().ms, 61_000)
+  now = new Date('2026-12-31T22:00:01Z')
+  timer().run()
+  now = new Date('2027-01-02T08:00:00Z')
+  page.dispatchEvent(new Event('visibilitychange'))
+  view.dispatchEvent(new Event('pageshow'))
+  assert.deepEqual(seen, ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-02'])
+  stop()
+  view.dispatchEvent(new Event('pageshow'))
+  assert.equal(pending, null)
+  assert.equal(seen.length, 4)
+})
+await check('rollover cron: only the secret gets in, and no secret means nobody', async () => {
+  const { isAuthorisedMidnightCron } = await import('../src/lib/cron')
+  const request = (headers: Record<string, string>) => new Request('https://chapel.example.test/cron/rollover', { headers })
+  delete process.env.CRON_SECRET
+  assert.equal(isAuthorisedMidnightCron(request({ 'user-agent': 'vercel-cron/1.0' })), false)
+  process.env.CRON_SECRET = 'value-for-tests'
+  assert.equal(isAuthorisedMidnightCron(request({ 'user-agent': 'vercel-cron/1.0' })), false)
+  assert.equal(isAuthorisedMidnightCron(request({ authorization: 'Bearer wrong-value' })), false)
+  assert.equal(isAuthorisedMidnightCron(request({ authorization: `Bearer ${process.env.CRON_SECRET}` })), true)
+  delete process.env.CRON_SECRET
+})
+
 finish()

@@ -2,9 +2,10 @@ import Link from 'next/link'
 
 import type { MassSchedule, SiteSetting } from '@/payload-types'
 import { telHref } from '@/lib/format'
-import { noticeText } from '@/lib/masses'
 import { payfastEnabled } from '@/lib/payfast'
+import type { MassClock } from '@/lib/rollover'
 
+import { LiveNotice } from './LiveMasses'
 import { NavToggle } from './NavToggle'
 
 /** Opens the giving window once PayFast is connected; otherwise scrolls to the Give section. */
@@ -21,8 +22,16 @@ export const NAV = [
   { href: '/#contact', label: 'Contact' },
 ]
 
-export const Header = ({ settings, schedule }: { settings: SiteSetting; schedule: MassSchedule }) => {
-  const notice = noticeText(schedule)
+export const Header = ({
+  settings,
+  schedule,
+  clock,
+}: {
+  settings: SiteSetting
+  schedule: MassSchedule
+  clock: MassClock
+}) => {
+  const { notice, noticeUntil, masses } = schedule
   return (
     <>
       <div className="utility pat-navy on-dark">
@@ -31,14 +40,7 @@ export const Header = ({ settings, schedule }: { settings: SiteSetting; schedule
             <span className="ave" lang="la">
               Ave Maria
             </span>
-            {notice && (
-              <>
-                <span className="sep" aria-hidden="true">
-                  {' · '}
-                </span>
-                {notice}
-              </>
-            )}
+            <LiveNotice schedule={{ notice, noticeUntil, masses }} clock={clock} />
           </span>
           <span className="utility-links">
             <a href={telHref(settings.phone)}>{settings.phone}</a>

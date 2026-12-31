@@ -927,12 +927,38 @@ summary:focus-visible {
   color: var(--muted);
 }
 .mass-pending {
-  margin: 0;
   text-align: center;
 }
-p.mass-pending a {
+.mass-pending p {
+  margin: 0 0 6px;
+}
+.mass-pending a {
+  display: inline-block;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* In the schedule itself: a larger line held between two short gold rules. */
+.mass-pending.is-section::before,
+.mass-pending.is-section::after {
+  content: '';
+  display: block;
+  width: 96px;
+  margin: 0 auto;
+  border-top: 1px solid var(--gold);
+}
+.mass-pending.is-section::before {
+  margin-bottom: 22px;
+}
+.mass-pending.is-section::after {
+  margin-top: 20px;
+}
+.mass-pending.is-section p {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 .footer-mass .mass-pending {
   text-align: left;
@@ -1927,6 +1953,10 @@ button:disabled {
 }
 .footer-col a:hover {
   color: var(--white);
+  text-decoration: underline;
+}
+/* The one footer link that sits under a sentence, so it needs to read as a link. */
+.footer-col .mass-pending a {
   text-decoration: underline;
 }
 .footer-brand img {

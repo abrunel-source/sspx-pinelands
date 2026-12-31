@@ -24,10 +24,21 @@ export const formatFeastDate = (value?: string | null) =>
 
 export const formatDate = (value?: string | null) => (value ? dateFormat.format(new Date(value)) : '')
 
-const isoDayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' })
+const isoDayFormat = new Intl.DateTimeFormat('en-GB', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'Africa/Johannesburg',
+})
 
-/** The Cape Town calendar day, as "2026-12-31". */
-export const capeTownDay = (date: Date) => isoDayFormat.format(date)
+/**
+ * The Cape Town calendar day, as "2026-12-31". Built from the parts because it
+ * also runs in visitors' browsers, whose date layouts differ between versions.
+ */
+export const capeTownDay = (date: Date) => {
+  const parts = Object.fromEntries(isoDayFormat.formatToParts(date).map((p) => [p.type, p.value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
 
 type DateParts = Record<'weekday' | 'day' | 'month' | 'year' | 'hour' | 'minute', string> & { time: string }
 
