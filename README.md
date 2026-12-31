@@ -165,7 +165,7 @@ npm run generate:importmap                   # if you added admin components
 npm run migrate:create -- describe-change    # commit the new file in src/migrations
 ```
 
-To make a new collection or global permissionable, add it to `src/access/resources.ts`. It then appears on the Roles screen automatically. Protect it with `collectionAccess()` or `globalAccess()` from `src/access/permissions.ts`.
+To make a new collection or global permissionable, add it to `src/access/resources.ts`. It then appears on the Roles screen automatically. Protect it with `collectionAccess()` or `globalAccess()` from `src/access/permissions.ts`. A global with drafts must use `globalAccess(slug, 'published')` with `publishedOrNotFound(slug)`, and its drafts are read through `src/lib/reads.ts`, which checks the editor again on every preview.
 
 ## Project layout
 

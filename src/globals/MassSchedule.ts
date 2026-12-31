@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { enforceGlobalPublish, globalAccess } from '../access/permissions'
+import { enforceGlobalPublish, globalAccess, publishedOrNotFound } from '../access/permissions'
 import { revalidateGlobal } from '../hooks/revalidate'
 import { TAGS } from '../lib/tags'
 import { previewPath } from '../lib/url'
@@ -13,8 +13,9 @@ export const MassSchedule: GlobalConfig = {
     description: 'Shown on the home page, in the footer and in the notice bar at the top of every page.',
     livePreview: { url: () => previewPath('/#mass') },
   },
-  access: globalAccess('mass-schedule'),
+  access: globalAccess('mass-schedule', 'published'),
   hooks: {
+    beforeOperation: [publishedOrNotFound('mass-schedule')],
     beforeChange: [enforceGlobalPublish('mass-schedule')],
     afterChange: [revalidateGlobal(TAGS.massSchedule)],
   },

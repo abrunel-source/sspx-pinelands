@@ -1,15 +1,19 @@
 import { unstable_cache } from 'next/cache'
-import { draftMode } from 'next/headers'
+import { draftMode, headers } from 'next/headers'
 import { cache } from 'react'
 
 import type { AnnouncementBanner, Event, Feast, HomePage, MassSchedule, Post, SiteSetting } from '@/payload-types'
 
+import type { ResourceSlug } from '../access/resources'
 import { CATEGORY_LABELS, capeTownDay } from './format'
 import { getPayloadClient } from './payload'
+import { draftGlobal, draftViewer, nextEvent, postBySlug, publishedGlobal } from './reads'
 import { TAGS } from './tags'
 
-// All reads go through the server-side Local API. Drafts are only returned
-// while an authenticated editor has preview (draft) mode switched on.
+// All reads go through the server-side Local API. Drafts are only returned in
+// preview (draft) mode, to an editor who is still signed in and whose role may
+// see that content: preview mode alone is not proof, so it is checked again on
+// every render (./reads). Everyone else gets published content or nothing.
 //
 // Published reads are kept in the Next.js data cache under a tag (see ./tags),
 // so the database is only queried again after an editor saves that content
@@ -17,7 +21,11 @@ import { TAGS } from './tags'
 // bots are served from the cache and never wake the database. Draft (preview)
 // reads are never cached.
 
-const isDraft = async () => (await draftMode()).isEnabled
+/** The editor who may see drafts of `slug` on this request, or null. */
+const viewerFor = cache(async (slug: ResourceSlug) => {
+  if (!(await draftMode()).isEnabled) return null
+  return draftViewer(await getPayloadClient(), await headers(), slug)
+})
 
 const capeTownToday = () => capeTownDay(new Date())
 
@@ -32,31 +40,31 @@ const fetchSiteSettings = unstable_cache(
 
 export const getSiteSettings = cache(async (): Promise<SiteSetting> => fetchSiteSettings())
 
-const fetchMassSchedule = async (draft: boolean): Promise<MassSchedule> => {
-  const payload = await getPayloadClient()
-  return payload.findGlobal({ slug: 'mass-schedule', depth: 0, draft })
-}
-const fetchMassSchedulePublished = unstable_cache(() => fetchMassSchedule(false), ['mass-schedule'], {
-  tags: [TAGS.massSchedule],
-  revalidate: false,
-})
-
-export const getMassSchedule = cache(async (): Promise<MassSchedule> =>
-  (await isDraft()) ? fetchMassSchedule(true) : fetchMassSchedulePublished(),
+const fetchMassSchedulePublished = unstable_cache(
+  async () => publishedGlobal(await getPayloadClient(), 'mass-schedule', 0),
+  ['mass-schedule'],
+  { tags: [TAGS.massSchedule], revalidate: false },
 )
 
-const fetchHomePage = async (draft: boolean): Promise<HomePage> => {
-  const payload = await getPayloadClient()
-  return payload.findGlobal({ slug: 'home-page', depth: 1, draft })
-}
-const fetchHomePagePublished = unstable_cache(() => fetchHomePage(false), ['home-page'], {
-  tags: [TAGS.homePage],
-  revalidate: false,
+/** Every page shows the Mass times, so an unpublished schedule is an empty one, not a 404. */
+export const getMassSchedule = cache(async (): Promise<MassSchedule> => {
+  const viewer = await viewerFor('mass-schedule')
+  const schedule = viewer
+    ? await draftGlobal(await getPayloadClient(), 'mass-schedule', 0, viewer)
+    : await fetchMassSchedulePublished()
+  return schedule ?? ({ id: 0, masses: [] } as MassSchedule)
 })
 
-export const getHomePage = cache(async (): Promise<HomePage> =>
-  (await isDraft()) ? fetchHomePage(true) : fetchHomePagePublished(),
+const fetchHomePagePublished = unstable_cache(
+  async () => publishedGlobal(await getPayloadClient(), 'home-page', 1),
+  ['home-page'],
+  { tags: [TAGS.homePage], revalidate: false },
 )
+
+export const getHomePage = cache(async (): Promise<HomePage | null> => {
+  const viewer = await viewerFor('home-page')
+  return viewer ? draftGlobal(await getPayloadClient(), 'home-page', 1, viewer) : fetchHomePagePublished()
+})
 
 const fetchAnnouncementBanner = unstable_cache(
   async (): Promise<AnnouncementBanner> => {
@@ -69,33 +77,17 @@ const fetchAnnouncementBanner = unstable_cache(
 
 export const getAnnouncementBanner = cache(async (): Promise<AnnouncementBanner> => fetchAnnouncementBanner())
 
-const fetchNextEvent = async (draft: boolean): Promise<Event | null> => {
-  const payload = await getPayloadClient()
-  const { docs } = await payload.find({
-    collection: 'events',
-    draft,
-    depth: 0,
-    limit: 1,
-    sort: 'startsAt',
-    where: {
-      and: [
-        { startsAt: { greater_than_equal: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString() } },
-        ...(draft ? [] : [{ _status: { equals: 'published' } }]),
-      ],
-    },
-  })
-  return docs[0] ?? null
-}
 // "Next event" moves on with the clock, so the cache key carries the Cape Town date.
 const fetchNextEventPublished = unstable_cache(
-  (_day: string) => fetchNextEvent(false),
+  async (_day: string) => nextEvent(await getPayloadClient(), null),
   ['next-event'],
   { tags: [TAGS.events], revalidate: false },
 )
 
-export const getNextEvent = cache(async (): Promise<Event | null> =>
-  (await isDraft()) ? fetchNextEvent(true) : fetchNextEventPublished(capeTownToday()),
-)
+export const getNextEvent = cache(async (): Promise<Event | null> => {
+  const viewer = await viewerFor('events')
+  return viewer ? nextEvent(await getPayloadClient(), viewer) : fetchNextEventPublished(capeTownToday())
+})
 
 const fetchPosts = unstable_cache(
   async (limit: number, page: number, category?: Post['category']) => {
@@ -176,27 +168,16 @@ export const getMassNoticeHref = cache(async (): Promise<string> => {
   return slug ? `/news/${slug}` : '/news'
 })
 
-const fetchPostBySlug = async (slug: string, draft: boolean): Promise<Post | null> => {
-  const payload = await getPayloadClient()
-  const { docs } = await payload.find({
-    collection: 'posts',
-    draft,
-    depth: 2,
-    limit: 1,
-    where: {
-      and: [{ slug: { equals: slug } }, ...(draft ? [] : [{ _status: { equals: 'published' } }])],
-    },
-  })
-  return docs[0] ?? null
-}
-const fetchPostBySlugPublished = unstable_cache((slug: string) => fetchPostBySlug(slug, false), ['post-by-slug'], {
-  tags: [TAGS.posts],
-  revalidate: false,
-})
-
-export const getPostBySlug = cache(async (slug: string): Promise<Post | null> =>
-  (await isDraft()) ? fetchPostBySlug(slug, true) : fetchPostBySlugPublished(slug),
+const fetchPostBySlugPublished = unstable_cache(
+  async (slug: string) => postBySlug(await getPayloadClient(), slug, null),
+  ['post-by-slug'],
+  { tags: [TAGS.posts], revalidate: false },
 )
+
+export const getPostBySlug = cache(async (slug: string): Promise<Post | null> => {
+  const viewer = await viewerFor('posts')
+  return viewer ? postBySlug(await getPayloadClient(), slug, viewer) : fetchPostBySlugPublished(slug)
+})
 
 /** The next feasts from today (Cape Town time) for "Feasts in the coming days". */
 const fetchUpcomingFeasts = unstable_cache(

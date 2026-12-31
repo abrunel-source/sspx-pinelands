@@ -391,4 +391,7 @@ await check('rollover cron: only the secret gets in, and no secret means nobody'
   delete process.env.CRON_SECRET
 })
 
+// ---- what visitors may read: drafts, Site settings, media ---------------------
+await import('./drafts')
+
 finish()

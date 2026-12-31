@@ -1,8 +1,13 @@
 import type { GlobalConfig } from 'payload'
 
-import { globalAccess } from '../access/permissions'
+import { globalAccess, signedInFieldAccess } from '../access/permissions'
 import { revalidateGlobal } from '../hooks/revalidate'
 import { TAGS } from '../lib/tags'
+
+// The API answers visitors without these: no email addresses and nothing that only
+// the server uses. The website and its emails read through the Local API, which
+// still gets them.
+const hidden = { read: signedInFieldAccess }
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -11,7 +16,7 @@ export const SiteSettings: GlobalConfig = {
     group: 'Settings',
     description: 'Contact details and links used in the header, footer and contact section.',
   },
-  access: globalAccess('site-settings'),
+  access: globalAccess('site-settings', 'all'),
   hooks: { afterChange: [revalidateGlobal(TAGS.siteSettings)] },
   fields: [
     {
@@ -30,6 +35,7 @@ export const SiteSettings: GlobalConfig = {
                   type: 'email',
                   required: true,
                   defaultValue: 'capetown@sspx.org.za',
+                  access: hidden,
                   admin: { width: '50%' },
                 },
               ],
@@ -40,6 +46,7 @@ export const SiteSettings: GlobalConfig = {
               type: 'email',
               required: true,
               defaultValue: 'capetown@sspx.org.za',
+              access: hidden,
               admin: {
                 description:
                   'Contact messages, mailing-list sign-ups and school registrations are emailed here. They are also kept under Form submissions.',
@@ -49,6 +56,7 @@ export const SiteSettings: GlobalConfig = {
               name: 'donationsRecipient',
               label: 'Send donation alerts to',
               type: 'email',
+              access: hidden,
               admin: {
                 description:
                   'New gifts, cancelled monthly gifts and failed monthly payments are emailed here. Leave empty to use the address above.',
@@ -96,6 +104,7 @@ export const SiteSettings: GlobalConfig = {
               label: 'YouTube channel ID',
               type: 'text',
               defaultValue: 'UCALIHWtnVE-4Tqe-mW8Xuyw',
+              access: hidden,
               admin: {
                 description:
                   'Starts with UC. Every morning at 07:00 the website checks this channel and shows its newest homily.',
@@ -129,7 +138,7 @@ export const SiteSettings: GlobalConfig = {
                   type: 'row',
                   fields: [
                     { name: 'publishedAt', label: 'Published', type: 'date', admin: { readOnly: true, width: '50%', date: { pickerAppearance: 'dayAndTime' } } },
-                    { name: 'checkedAt', label: 'Last checked', type: 'date', admin: { readOnly: true, width: '50%', date: { pickerAppearance: 'dayAndTime' } } },
+                    { name: 'checkedAt', label: 'Last checked', type: 'date', access: hidden, admin: { readOnly: true, width: '50%', date: { pickerAppearance: 'dayAndTime' } } },
                   ],
                 },
               ],

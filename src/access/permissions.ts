@@ -3,10 +3,11 @@ import type {
   CollectionBeforeChangeHook,
   FieldAccess,
   GlobalBeforeChangeHook,
+  GlobalBeforeOperationHook,
   PayloadRequest,
   Where,
 } from 'payload'
-import { Forbidden } from 'payload'
+import { Forbidden, NotFound } from 'payload'
 
 import { type Action, type ResourceSlug, RESOURCES, permissionKey } from './resources'
 
@@ -103,19 +104,24 @@ const ownWhere = (req: PayloadRequest): Where => ({
 const toAccessResult = (req: PayloadRequest, result: boolean | 'own') =>
   result === 'own' ? ownWhere(req) : result
 
-type PublicRead = 'all' | 'published' | 'none'
+type PublicRead = 'all' | 'published' | 'files' | 'none'
 
 /**
  * Access control for a permissioned collection.
- * - Visitors (not signed in) get `publicRead`: everything, only published items, or nothing.
+ * - Visitors (not signed in) get `publicRead`: everything, only published items,
+ *   only uploaded files by their address (no listing or lookup), or nothing.
  * - Signed-in users get exactly what their roles allow. A user without "See"
  *   permission does not see the collection in the admin panel at all.
  */
 export const collectionAccess = (slug: ResourceSlug, publicRead: PublicRead) => {
-  const read: Access = async ({ req }) => {
+  const read: Access = async ({ req, isReadingStaticFile }) => {
     if (!req.user) {
       if (publicRead === 'all') return true
       if (publicRead === 'published') return { _status: { equals: 'published' } }
+      // A query that matches every record, not `true`: Payload then loads the file's
+      // record and hands it to the storage handler. With `true`, the Vercel Blob handler
+      // looks the record up again as the visitor, is refused and answers 500.
+      if (publicRead === 'files') return isReadingStaticFile ? { id: { exists: true } } : false
       return false
     }
     return toAccessResult(req, await can(req, slug, 'read'))
@@ -135,12 +141,31 @@ export const collectionAccess = (slug: ResourceSlug, publicRead: PublicRead) => 
   }
 }
 
-/** Access control for a permissioned global. Visitors may always read published globals. */
-export const globalAccess = (slug: ResourceSlug) => ({
-  read: (async ({ req }) => (req.user ? Boolean(await can(req, slug, 'read')) : true)) as Access,
+/**
+ * Access control for a permissioned global.
+ * - Visitors (not signed in) get `publicRead`. A global with drafts must say
+ *   'published': Payload also applies that filter to the draft versions, so
+ *   `?draft=true` cannot return one.
+ * - Signed-in users need the "See" permission.
+ */
+export const globalAccess = (slug: ResourceSlug, publicRead: 'all' | 'published') => ({
+  read: (async ({ req }) => {
+    if (req.user) return Boolean(await can(req, slug, 'read'))
+    return publicRead === 'all' ? true : { _status: { equals: 'published' } }
+  }) as Access,
   readVersions: (async ({ req }) => Boolean(await can(req, slug, 'read'))) as Access,
   update: (async ({ req }) => Boolean(await can(req, slug, 'update'))) as Access,
 })
+
+/** Visitors asking the API for a global that is not published get 404, not an empty document. */
+export const publishedOrNotFound =
+  (slug: ResourceSlug): GlobalBeforeOperationHook =>
+  async ({ args, operation, overrideAccess, req }) => {
+    if (operation !== 'read' || overrideAccess || req.user) return args
+    const doc = await req.payload.db.findGlobal({ slug, req, where: { _status: { equals: 'published' } } })
+    if (!doc || !Object.keys(doc).length) throw new NotFound(req.t)
+    return args
+  }
 
 const assertCanPublish = async (
   req: PayloadRequest,
@@ -179,3 +204,9 @@ export const enforceGlobalPublish =
   }
 
 export const superAdminFieldAccess: FieldAccess = ({ req }) => isSuperAdmin(req)
+
+/**
+ * A field that visitors never receive from the API. Server code reading through
+ * the Local API (overrideAccess) still gets it.
+ */
+export const signedInFieldAccess: FieldAccess = ({ req }) => Boolean(getUser(req))
