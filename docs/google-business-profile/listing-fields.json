@@ -1,0 +1,195 @@
+{
+  "id": "sspx_pinelands_google_business_profile",
+  "prepared_at": "2027-01-01T11:46:39+02:00",
+  "status": "draft_not_submitted",
+  "target_account": "abrunel@brunelstudios.com",
+  "business_type": "storefront",
+  "business_name": "Our Lady Of The Blessed Sacrament",
+  "business_name_note": "Keep the existing Google name until verification is complete. After verification, match the permanent sign outside the chapel, for example Our Lady of the Blessed Sacrament Chapel. Do not add keywords such as location or category to the name.",
+  "primary_category": "Catholic church",
+  "secondary_categories": [
+    "Chapel"
+  ],
+  "category_note": "Add Chapel only if Google offers it in the category picker. Alternative: Religious organization. Use as few categories as possible and do not create a separate profile for the homeschooling group.",
+  "address": {
+    "street": "2a St Stephens Road",
+    "suburb": "Pinelands",
+    "city": "Cape Town",
+    "region": "Western Cape",
+    "country": "South Africa",
+    "postal_code": null,
+    "postal_code_note": "fsspx.co.za publishes no postal code. Google Maps shows 7430 and the SSPX District of Africa site shows 7405. Keep the postal code Google associates with the correct map pin unless the chapel confirms otherwise."
+  },
+  "map_pin": {
+    "google_cid": "3354026342701529790",
+    "place_id": null,
+    "maps_url": "https://maps.google.com/?cid=3354026342701529790",
+    "latitude": -33.93919436739519,
+    "longitude": 18.49626381803948
+  },
+  "website": "https://fsspx.co.za/",
+  "phone": "+27 11 763 1050",
+  "phone_note": "Published on fsspx.co.za. This is the number of Our Lady of Sorrows Priory, which serves the chapel.",
+  "additional_phones": [],
+  "email": "capetown@sspx.org.za",
+  "email_note": "Published chapel email. Use only where Google provides an appropriate field or for approval correspondence.",
+  "observed_current_listing": {
+    "checked_at": "2027-01-01T11:40:00+02:00",
+    "name": "Our Lady Of The Blessed Sacrament",
+    "address": "2A St Stephens Rd, Pinelands, Cape Town 7430",
+    "phone": "021 531 0694",
+    "weekly_hours": {
+      "monday": "Closed",
+      "tuesday": "Closed",
+      "wednesday": "Closed",
+      "thursday": "Closed",
+      "friday": "Open 24 hours",
+      "saturday": "Open 24 hours",
+      "sunday": "Open 24 hours"
+    },
+    "assessment": "Incorrect. Remove every 24-hour setting. The listed phone is the chapel's former website number, replaced on the website on 6 November 2026.",
+    "source": "Google Maps search results supplied on 1 January 2027"
+  },
+  "weekly_hours": {
+    "timezone": "Africa/Johannesburg",
+    "basis": "Built from the Mass and devotion times published in the chapel notices on fsspx.co.za for 20 November to 30 December 2026. On 1 January 2027 the homepage said that upcoming Mass times would be published soon. The website publishes start times but not closing times, so closing times are estimates and should be confirmed against the next published schedule before entering them.",
+    "sources": [
+      "https://www.fsspx.co.za/news/chapel-notices-16-30-december-2026",
+      "https://www.fsspx.co.za/news/chapel-notices-4-9-december-2026",
+      "https://www.fsspx.co.za/news/chapel-notices-20-november-2-december-2026"
+    ],
+    "days": {
+      "monday": {
+        "status": "open",
+        "ranges": [
+          {
+            "opens": "08:00",
+            "closes": "09:00"
+          }
+        ],
+        "note": "Low Mass at 08:00 when the priest is present. Some Mondays have no Mass."
+      },
+      "tuesday": {
+        "status": "closed",
+        "ranges": [],
+        "note": "No regular Tuesday service. Enter special hours for any Tuesday Mass announced on the website, such as the 08:00 Masses on 22 and 24 December 2026."
+      },
+      "wednesday": {
+        "status": "open",
+        "ranges": [
+          {
+            "opens": "10:30",
+            "closes": "11:00"
+          }
+        ],
+        "note": "Usually the 10:30 Rosary only, with no Mass. Add 08:00 to 09:00 as special hours when an 08:00 Mass is announced."
+      },
+      "thursday": {
+        "status": "closed",
+        "ranges": [],
+        "note": "No regular Thursday service was published."
+      },
+      "friday": {
+        "status": "open",
+        "ranges": [
+          {
+            "opens": "17:45",
+            "closes": "19:45"
+          }
+        ],
+        "note": "Confessions 17:45 to 18:30, Low Mass at 18:45. On First Fridays, Mass is followed by Benediction."
+      },
+      "saturday": {
+        "status": "open",
+        "ranges": [
+          {
+            "opens": "07:30",
+            "closes": "09:30"
+          }
+        ],
+        "note": "Confessions from 07:30, Low Mass at 08:30. On First Saturdays, Mass is followed by Benediction."
+      },
+      "sunday": {
+        "status": "open",
+        "ranges": [
+          {
+            "opens": "08:00",
+            "closes": "10:30"
+          }
+        ],
+        "note": "Confessions 08:00 to 08:45, Rosary from 08:20, Sung Mass at 09:00."
+      }
+    },
+    "district_website_discrepancy": "The SSPX District of Africa page lists Friday confessions at 17:30 and Friday Mass at 18:30. These hours follow the more recent notices on fsspx.co.za.",
+    "alternative_if_hours_vary_too_much": "Google notes that businesses with varied hours, including schedules for worship services, may not need to provide hours. If the chapel prefers not to maintain weekly hours, clear the incorrect hours entirely rather than leaving the current 24-hour entries.",
+    "special_hours_note": "Use special hours for Christmas, Holy Week and Easter, feast days, all-night adoration, markets, and days when no priest is present. Review against each new chapel notice. First Fridays and First Saturdays: Low Mass followed by Benediction. For overnight events, split the hours into two sets, one ending at midnight and one starting at midnight. Do not enter past dates.",
+    "special_hours": []
+  },
+  "description": "Our Lady of the Blessed Sacrament is the Catholic chapel of the Priestly Society of Saint Pius X (SSPX) in Pinelands, Cape Town. Every week the chapel offers the Traditional Latin Mass according to the 1962 Roman Missal, and it is served by the priests of Our Lady of Sorrows Priory in Roodepoort. Visitors are welcome to Holy Mass, confessions, the Rosary and other devotions. Booklets at the entrance help newcomers follow the Latin Mass, and the repository offers missals and religious items. The chapel overlooks the park, with parking next to the church. Mass times can change from week to week, so please check the chapel website for the latest schedule.",
+  "description_length": 660,
+  "ownership_request_text": "Hello, I am Arnaud Brunel, the website manager for Our Lady of the Blessed Sacrament, the SSPX chapel at 2a St Stephens Road, Pinelands, Cape Town. I manage https://fsspx.co.za for the chapel, where we publish its Mass times and notices. I am requesting access to this Business Profile so that I can keep the chapel's address, contact details, opening hours and photos accurate for visitors. Please transfer management access to abrunel@brunelstudios.com. The chapel can confirm my role through its published email, capetown@sspx.org.za. Thank you.",
+  "appeal_text": "Hello, I am Arnaud Brunel, the website manager for Our Lady of the Blessed Sacrament, the SSPX chapel at 2a St Stephens Road, Pinelands, Cape Town. I asked for access to the chapel's Business Profile in order to correct its address, phone number and opening hours. The current listing shows the chapel as open 24 hours on Fridays, Saturdays and Sundays and shows an outdated phone number. I manage the chapel's official website, https://fsspx.co.za, and I am ready to verify my connection to the chapel by video at the premises. Please review my request and allow me to claim and verify this profile.",
+  "duplicate_report_text": "This is the same chapel as Our Lady Of The Blessed Sacrament at 2a St Stephens Road, Pinelands, Cape Town (https://maps.google.com/?cid=3354026342701529790). The chapel occupied the former Pinelands Post Office on Central Avenue and later expanded to the former Presbyterian church property across Central Square. Please merge this duplicate into the current listing.",
+  "photos": [
+    {
+      "id": "sspx_gbp_photo_01",
+      "file": "photos/01-interior-high-altar.jpg",
+      "role": "Interior, temporary cover photo",
+      "source_page": "https://www.fsspx.co.za/",
+      "source_file": "src/seed/media/hero-altar.jpg",
+      "note": "High altar inside the chapel.",
+      "format": "JPEG",
+      "width": 1920,
+      "height": 1440,
+      "bytes": 390217
+    },
+    {
+      "id": "sspx_gbp_photo_02",
+      "file": "photos/02-outdoor-procession.jpg",
+      "role": "Exterior grounds",
+      "source_page": "https://www.fsspx.co.za/",
+      "source_file": "src/seed/media/christ-the-king-procession.jpg",
+      "note": "Christ the King procession outside; leaves conceal most of the building and no signage is visible.",
+      "format": "JPEG",
+      "width": 1512,
+      "height": 2016,
+      "bytes": 323764
+    },
+    {
+      "id": "sspx_gbp_photo_03",
+      "file": "photos/03-building-exterior.jpg",
+      "role": "Exterior",
+      "source_page": "https://www.fsspx.co.za/news/all-saints-2026",
+      "source_file": "src/seed/media/all-saints-2026-5895.jpg",
+      "note": "Wall and door of a chapel building behind a priest; no signage is visible.",
+      "format": "JPEG",
+      "width": 1200,
+      "height": 1600,
+      "bytes": 359780
+    },
+    {
+      "id": "sspx_gbp_photo_04",
+      "file": "photos/04-entrance-side.jpg",
+      "role": "Exterior",
+      "source_page": "https://www.fsspx.co.za/news/christ-the-king-procession-2026",
+      "source_file": "src/seed/media/ctk-2026-thurifer.jpg",
+      "note": "Servers walking past a chapel building; no signage is visible.",
+      "format": "JPEG",
+      "width": 1512,
+      "height": 2016,
+      "bytes": 279992
+    },
+    {
+      "id": "sspx_gbp_photo_05",
+      "file": "photos/05-logo-fsspx.png",
+      "role": "Logo",
+      "source_page": "https://www.fsspx.co.za/",
+      "source_file": "public/brand/two-hearts-red.svg and public/brand/fsspx-wordmark.svg",
+      "note": "Existing website branding rendered on a square white background. Upload as the logo only.",
+      "format": "PNG",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 56018
+    }
+  ]
+}
