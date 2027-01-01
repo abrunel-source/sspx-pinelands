@@ -5,7 +5,7 @@ import type { Media } from '@/payload-types'
 // Payload prefixes uploads with the site address (https://fsspx.co.za/api/media/…).
 // They are served by this app whatever the domain, so use the path alone:
 // next/image then treats them as local files, also on preview deployments.
-const toSrc = (url: string) => {
+export const toSrc = (url: string) => {
   try {
     const { pathname, search } = new URL(url, 'http://local')
     if (pathname.startsWith('/api/media/')) return pathname + search

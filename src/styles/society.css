@@ -1,0 +1,914 @@
+/* Saint Andrew Society: the home page section and /saint-andrew-society. Loaded after global.css. */
+
+:root {
+  /* A light blue, a pale partner to the deep blue of the Society's crest. */
+  --sky: #d5e4ef;
+  --sky-soft: #e9f0f3;
+}
+
+/* ---------- Shared pieces ---------- */
+
+/* Our Lady's statue and the blue hydrangeas in an arch */
+.lady {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  border-radius: 300px 300px 18px 18px;
+}
+.lady img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A crop of the chapel's own altar photo (the same maths as background-position: 25.95% 60.6%). */
+.lady.is-altar img {
+  position: absolute;
+  left: 25.95%;
+  top: 60.6%;
+  width: 548.6%;
+  max-width: none;
+  height: auto;
+  transform: translate(-25.95%, -60.6%);
+}
+.lady-frame {
+  position: relative;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--gold);
+  border-radius: 310px 310px 26px 26px;
+  background: var(--card);
+  box-shadow: 0 30px 60px -24px rgba(22, 33, 58, 0.45);
+}
+
+.crest {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* The crest is a carved piece, so it rests on the page with a soft shadow. */
+  filter: drop-shadow(0 10px 14px rgba(22, 33, 58, 0.28));
+}
+
+.sas-home .actions,
+.sas-page .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.sas-phone {
+  margin: 16px 0 0;
+  font-size: 17px;
+}
+
+/* ---------- Home page: the Society's corner in Parish life ---------- */
+
+/* The crest beside the Parish life heading, a way down to the Society's section */
+.parish-head {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 720px) 1fr;
+  align-items: center;
+  margin-bottom: 56px;
+}
+.parish-head .section-intro {
+  grid-column: 2;
+  margin-bottom: 0;
+}
+.parish-crest {
+  justify-self: end;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.parish-crest .crest {
+  width: 138px;
+  margin: 0 auto 14px;
+}
+
+/* Parish life runs on behind the curve, so its pattern has no seam. */
+.before-sas {
+  padding-bottom: 150px;
+}
+.sas-home-wrap {
+  position: relative;
+  margin-top: -110px;
+  scroll-margin-top: 96px;
+}
+.sas-home {
+  position: relative;
+  overflow-x: clip;
+  padding: 0 0 56px;
+  border-radius: 50% 50% 0 0 / 110px 110px 0 0;
+  background: linear-gradient(to bottom, var(--sky) 0%, var(--sky-soft) 46%, var(--card) 100%);
+}
+.sas-home .container {
+  display: grid;
+  grid-template-columns: 490px minmax(0, 1fr);
+  gap: 72px;
+  align-items: start;
+}
+.sas-home .lady-frame {
+  margin-top: -56px;
+}
+.sas-home-copy {
+  position: relative;
+  padding-top: 84px;
+}
+.sas-home-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 168px;
+  gap: 32px;
+  align-items: center;
+}
+.sas-home .divider {
+  margin: 22px 0 0;
+}
+.sas-home h2,
+.sas-page h2,
+.sas-page .lede,
+.sas-page blockquote p,
+.sas-main-end,
+.sas-mottoes li,
+.sas-home-text {
+  text-wrap: balance;
+}
+.sas-home-text {
+  max-width: 600px;
+  margin: 26px 0 0;
+  font-size: 20px;
+}
+.sas-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sas-groups li {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.sas-groups span {
+  display: block;
+  font-family: var(--body);
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.sas-next {
+  margin: 28px 0 32px;
+  font-size: 18px;
+}
+.sas-next strong {
+  font-weight: 600;
+}
+
+/* The School section follows without its top rule, so the blue fades into it. */
+.after-sas.rule-y {
+  border-top: 0;
+}
+
+/* ---------- The Society's page ---------- */
+
+.sas-page {
+  overflow: hidden;
+}
+
+.sas-hero-wrap {
+  position: relative;
+  z-index: 2;
+}
+.sas-hero {
+  position: relative;
+  color: var(--white);
+  border-bottom: 3px double var(--gold-light);
+  border-radius: 0 0 50% 50% / 0 0 110px 110px;
+}
+.sas-hero .rose-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.sas-hero .rose-window {
+  width: 900px;
+  height: 900px;
+  max-width: none;
+  right: -150px;
+  top: -190px;
+  opacity: 0.2;
+}
+.sas-hero .container {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 470px;
+  gap: 72px;
+  align-items: start;
+}
+.sas-hero-copy {
+  padding: 116px 0 150px;
+}
+.sas-hero h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(46px, 6.4vw, 88px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.sas-motto {
+  margin: 0 0 20px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 30px;
+  line-height: 1.2;
+  color: var(--gold-light);
+}
+.sas-hero .divider {
+  margin: 28px 0 0;
+}
+.sas-hero-sub {
+  max-width: 560px;
+  margin: 26px 0 36px;
+  font-size: 21px;
+  color: #eee8dc;
+}
+.sas-hero .lady-frame {
+  margin: 56px 0 -124px;
+}
+
+/* The two requests */
+.sas-requests {
+  margin-top: -110px;
+  padding: 250px 0 200px;
+}
+.sas-requests .container {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 88px;
+  align-items: center;
+}
+.sas-requests-lead {
+  margin: 0 0 30px;
+  max-width: 560px;
+  font-size: 20px;
+  color: var(--muted);
+}
+.sas-requests blockquote {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+.sas-requests blockquote p {
+  margin: 0;
+  max-width: 660px;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(32px, 3.6vw, 48px);
+  line-height: 1.14;
+  color: var(--wine);
+}
+.sas-requests blockquote p + p {
+  margin-left: 110px;
+}
+
+/* Aims */
+.sas-aims {
+  position: relative;
+  margin-top: -90px;
+  padding: 128px 0 110px;
+  border-radius: 50% 50% 0 0 / 90px 90px 0 0;
+  background: linear-gradient(to bottom, var(--card) 0%, var(--card) 70%, var(--sky-soft) 100%);
+}
+.sas-aims .container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 560px;
+  gap: 80px;
+  align-items: center;
+}
+.sas-aims .container.no-photos {
+  grid-template-columns: minmax(0, 720px);
+  justify-content: center;
+}
+.sas-main-end {
+  margin: 28px 0 36px;
+  font-family: var(--serif);
+  font-size: 29px;
+  font-weight: 500;
+  line-height: 1.32;
+}
+.sas-ends-lead {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+.sas-ends {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sas-ends li {
+  position: relative;
+  padding: 9px 0 9px 38px;
+  font-size: 20px;
+  line-height: 1.45;
+}
+/* The small gold cross of the site's dividers as the list mark */
+.sas-ends li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 13px;
+  width: 22px;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Ccircle cx='11' cy='11' r='10' fill='none' stroke='%23b08d4a'/%3E%3Cpath d='M11 5v12M5 11h12' stroke='%23b08d4a' stroke-width='2.6'/%3E%3C/svg%3E") no-repeat center;
+}
+.sas-ends small {
+  display: block;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+/* Aim photos (none to start with): arch, oval, oval, arch */
+.sas-photos {
+  display: grid;
+  grid-template-columns: 300px 230px;
+  gap: 26px 30px;
+  align-items: start;
+}
+.sas-photos figure {
+  margin: 0;
+}
+.sas-photos img {
+  width: 100%;
+  object-fit: cover;
+}
+.sas-photos figcaption {
+  margin-top: 10px;
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--muted);
+}
+.p-1 img {
+  height: 410px;
+  border-radius: 160px 160px 18px 18px;
+}
+.p-2 {
+  padding-top: 78px;
+}
+.p-2 img {
+  height: 310px;
+  border-radius: 50%;
+}
+.p-3 {
+  justify-self: end;
+  width: 230px;
+}
+.p-3 img {
+  height: 300px;
+  border-radius: 50%;
+}
+.p-4 {
+  margin-top: -34px;
+}
+.p-4 img {
+  height: 320px;
+  border-radius: 120px 120px 18px 18px;
+}
+
+/* Ages: overlapping arches, or one arch on its own */
+.sas-ages {
+  padding: 40px 0 130px;
+  background: linear-gradient(to bottom, var(--sky-soft), var(--sky));
+}
+.sas-ages .container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 640px;
+  gap: 64px;
+  align-items: center;
+}
+.sas-ages .lede {
+  margin-top: 22px;
+  max-width: 420px;
+}
+.sas-arches {
+  display: flex;
+  align-items: flex-end;
+}
+.sas-arches.is-single {
+  justify-content: center;
+}
+.sas-arch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.sas-arch h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 36px;
+  line-height: 1.1;
+}
+.sas-arch .age {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 60px;
+  font-weight: 500;
+  line-height: 1;
+}
+.sas-arch .age small {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--body);
+  font-size: 18px;
+  font-style: italic;
+}
+.sas-arch p:last-child {
+  margin: 12px 0 0;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.sas-arch.is-first {
+  position: relative;
+  z-index: 1;
+  width: 300px;
+  padding: 92px 42px 50px;
+  border-radius: 150px 150px 22px 22px;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 8px var(--card),
+    inset 0 0 0 9px var(--gold),
+    0 26px 50px -22px rgba(22, 33, 58, 0.45);
+}
+.sas-arch.is-first .age {
+  color: var(--wine);
+}
+.sas-arch.is-main {
+  width: 376px;
+  margin: 0 0 46px -36px;
+  padding: 112px 54px 84px 74px;
+  border-radius: 188px 188px 22px 22px;
+  color: var(--white);
+  box-shadow:
+    inset 0 0 0 8px var(--navy),
+    inset 0 0 0 9px var(--gold-light);
+}
+.sas-arches.is-single .sas-arch.is-main {
+  margin: 0;
+  padding: 112px 54px 84px;
+}
+.sas-arch.is-main .age {
+  color: var(--gold-pale);
+}
+
+/* Monthly meeting */
+.sas-meeting-wrap {
+  background: linear-gradient(to bottom, var(--sky) 0%, var(--sky) 50%, var(--paper) 50%, var(--paper) 100%);
+}
+.sas-meeting {
+  position: relative;
+  overflow: hidden;
+  padding: 128px 24px 132px;
+  text-align: center;
+  color: var(--white);
+  border-radius: 50% / 100px;
+}
+.sas-meeting .rose-window {
+  width: 860px;
+  height: 860px;
+  max-width: none;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.2;
+}
+.sas-meeting-inner {
+  position: relative;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.sas-meeting h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--gold-light);
+}
+.sas-meeting .divider {
+  margin: 20px auto 22px;
+}
+.sas-date {
+  margin: 0 0 16px;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(42px, 5.4vw, 72px);
+  line-height: 1.04;
+}
+.sas-where {
+  margin: 26px 0 0;
+  font-size: 21px;
+}
+.sas-meeting-note {
+  max-width: 540px;
+  margin: 10px auto 34px;
+  color: var(--navy-muted);
+}
+.sas-meeting .actions {
+  justify-content: center;
+}
+
+/* Origins and mottoes */
+.sas-origins {
+  position: relative;
+  padding: 110px 0 100px;
+  text-align: center;
+}
+.sas-origins .divider {
+  margin: 22px auto;
+}
+.sas-origins .lede {
+  max-width: 660px;
+  margin: 0 auto;
+  font-size: 20px;
+}
+.sas-mottoes {
+  position: relative;
+  max-width: 860px;
+  margin: 56px auto 0;
+  padding: 0;
+  list-style: none;
+}
+.sas-mottoes::before {
+  content: '';
+  position: absolute;
+  inset: -40px -60px;
+  background: radial-gradient(closest-side, var(--sky) 0%, rgba(213, 228, 239, 0) 100%);
+}
+.sas-mottoes li {
+  position: relative;
+  padding: 13px 0;
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.18;
+}
+.sas-mottoes span {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--body);
+  font-size: 18px;
+  font-weight: 400;
+  font-style: normal;
+  color: var(--muted);
+}
+
+/* Gallery: shown once there are photos, arch and oval in turn */
+.sas-gallery {
+  padding: 40px 0 90px;
+}
+.sas-gallery .container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 760px;
+  gap: 56px;
+  align-items: center;
+}
+.sas-gallery .lede {
+  margin-top: 22px;
+}
+.sas-frames {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 30px 20px;
+}
+.sas-frame {
+  width: 240px;
+  margin: 0;
+}
+.sas-frame img {
+  width: 100%;
+  height: 320px;
+  object-fit: cover;
+  border: 1px solid var(--gold);
+  border-radius: 120px 120px 18px 18px;
+}
+.sas-frame:nth-child(3n + 2) {
+  padding-top: 60px;
+}
+.sas-frame:nth-child(3n + 2) img {
+  height: 240px;
+  border-radius: 50%;
+}
+.sas-frame figcaption {
+  margin-top: 10px;
+  font-size: 16px;
+  font-style: italic;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Come along: a wide photo, when there is one, rises out of the page */
+.sas-join {
+  position: relative;
+  text-align: center;
+}
+.sas-join.no-photo {
+  padding-bottom: 96px;
+}
+.sas-join-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 60px 24px 0;
+}
+.sas-join .divider {
+  margin: 22px auto;
+}
+.sas-join .lede {
+  font-size: 20px;
+}
+.sas-join .actions {
+  justify-content: center;
+  margin-top: 30px;
+}
+.sas-safeguarding {
+  margin: 28px 0 0;
+  font-size: 16px;
+  color: var(--muted);
+  white-space: pre-line;
+}
+.sas-join-photo {
+  display: block;
+  width: 100%;
+  height: 620px;
+  margin-top: -70px;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.25) 24%, #000 58%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.25) 24%, #000 58%);
+}
+
+/* ---------- Tablet and phone ---------- */
+
+@media (max-width: 1180px) {
+  .parish-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .parish-head .section-intro {
+    grid-column: 1;
+  }
+  .parish-crest {
+    justify-self: center;
+  }
+  .sas-home .container,
+  .sas-hero .container,
+  .sas-aims .container,
+  .sas-aims .container.no-photos,
+  .sas-ages .container,
+  .sas-gallery .container {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+  .sas-home .lady-frame,
+  .sas-hero .lady-frame {
+    width: min(100%, 420px);
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .sas-home-copy,
+  .sas-hero-copy {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .sas-hero-copy {
+    padding-top: 72px;
+  }
+  .sas-hero .lady-frame {
+    margin-top: 0;
+  }
+  .sas-photos,
+  .sas-arches,
+  .sas-frames {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .parish-head {
+    margin-bottom: 40px;
+  }
+  .parish-crest .crest {
+    width: 104px;
+    margin-bottom: 10px;
+  }
+  .before-sas {
+    padding-bottom: 76px;
+  }
+  .sas-home-wrap {
+    margin-top: -44px;
+    scroll-margin-top: 40px;
+  }
+  .sas-home {
+    padding-bottom: 24px;
+    border-radius: 50% 50% 0 0 / 44px 44px 0 0;
+  }
+  .sas-home .container {
+    gap: 32px;
+  }
+  .sas-home .lady-frame {
+    width: 236px;
+    margin-top: -34px;
+  }
+  .sas-home-head {
+    grid-template-columns: minmax(0, 1fr) 92px;
+    gap: 16px;
+  }
+  .sas-home .divider {
+    width: 180px;
+  }
+  .sas-home-text {
+    font-size: 18px;
+  }
+  .sas-groups {
+    gap: 14px 32px;
+  }
+  .sas-groups li {
+    font-size: 25px;
+  }
+
+  .sas-hero {
+    border-radius: 0 0 50% 50% / 0 0 46px 46px;
+  }
+  .sas-hero .container {
+    gap: 36px;
+  }
+  .sas-hero-copy {
+    padding-top: 24px;
+  }
+  .sas-motto {
+    margin-bottom: 8px;
+    font-size: 25px;
+  }
+  .sas-hero h1 {
+    font-size: 48px;
+  }
+  .sas-hero .divider {
+    margin-top: 14px;
+  }
+  .sas-hero-sub {
+    margin: 12px 0 18px;
+    font-size: 19px;
+  }
+  .sas-hero .actions {
+    gap: 10px;
+  }
+  .sas-hero .lady-frame {
+    width: 270px;
+    margin-bottom: -84px;
+  }
+
+  .sas-requests {
+    margin-top: -46px;
+    padding: 176px 0 110px;
+  }
+  .sas-requests .container {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .sas-requests .crest {
+    width: 176px;
+    margin: 0 auto;
+  }
+  .sas-requests blockquote p + p {
+    margin-left: 36px;
+  }
+
+  .sas-aims {
+    margin-top: -44px;
+    padding: 80px 0 64px;
+    border-radius: 50% 50% 0 0 / 44px 44px 0 0;
+  }
+  .sas-main-end {
+    margin: 22px 0 26px;
+    font-size: 25px;
+  }
+  .sas-ends li {
+    font-size: 19px;
+  }
+  .sas-photos {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px 18px;
+  }
+  .p-1 img {
+    height: 250px;
+  }
+  .p-2 {
+    padding-top: 44px;
+  }
+  .p-2 img,
+  .p-3 img {
+    height: 200px;
+  }
+  .p-3 {
+    width: 88%;
+  }
+  .p-4 {
+    margin-top: -14px;
+  }
+  .p-4 img {
+    height: 206px;
+  }
+
+  .sas-ages {
+    padding: 24px 0 84px;
+  }
+  .sas-ages .container {
+    gap: 36px;
+  }
+  .sas-arches {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sas-arches.is-single {
+    align-items: center;
+  }
+  .sas-arch.is-first {
+    width: 264px;
+    padding: 76px 34px 42px;
+  }
+  .sas-arch.is-main {
+    align-self: flex-end;
+    width: 296px;
+    margin: -34px 0 0;
+    padding: 96px 38px 48px;
+  }
+  .sas-arches.is-single .sas-arch.is-main {
+    align-self: center;
+    padding: 96px 38px 48px;
+  }
+
+  .sas-meeting {
+    padding: 84px 24px 88px;
+    border-radius: 50% / 44px;
+  }
+  .sas-origins {
+    padding: 72px 0 60px;
+  }
+  .sas-mottoes {
+    margin-top: 36px;
+  }
+  .sas-mottoes::before {
+    inset: -20px 0;
+  }
+  .sas-mottoes li {
+    font-size: 27px;
+  }
+
+  .sas-gallery {
+    padding: 24px 0 56px;
+  }
+  .sas-gallery .container {
+    gap: 32px;
+  }
+  .sas-frames {
+    gap: 20px 14px;
+  }
+  .sas-frame {
+    width: calc(50% - 7px);
+  }
+  .sas-frame img {
+    height: 220px;
+  }
+  .sas-frame:nth-child(3n + 2) {
+    padding-top: 0;
+  }
+  .sas-frame:nth-child(3n + 2) img {
+    height: 180px;
+  }
+
+  .sas-join-copy {
+    padding-top: 32px;
+  }
+  .sas-join.no-photo {
+    padding-bottom: 64px;
+  }
+  .sas-join-photo {
+    height: 420px;
+    margin-top: -24px;
+  }
+}

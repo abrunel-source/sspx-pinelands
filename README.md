@@ -117,6 +117,8 @@ npm run test:unit    # validation, signatures, URLs, emails, CSV (no database ne
 npm run test:itn     # payment notifications against a migrated Postgres in DATABASE_URL (PayFast's confirm call is stubbed)
 ```
 
+`test:itn` (and so `npm test`) writes to whatever `DATABASE_URL` points at, a value already set in the shell included. Outside production mode Payload also pushes the schema to that database and leaves a `dev` row in `payload_migrations`, which makes the next `payload migrate` stop and ask before running. Only use a throwaway database: check `DATABASE_URL` first.
+
 ## Automatic updates
 
 Scheduled tasks keep the home page current without anyone editing it (schedules in `vercel.json`, in UTC):

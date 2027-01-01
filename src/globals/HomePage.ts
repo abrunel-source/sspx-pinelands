@@ -174,6 +174,23 @@ export const HomePage: GlobalConfig = {
           ],
         },
         {
+          // The meeting date, ages and crest come from the Society's own global.
+          name: 'saintAndrewSociety',
+          label: 'Saint Andrew Society',
+          fields: [
+            { name: 'show', label: 'Show this section on the home page', type: 'checkbox', defaultValue: false },
+            { name: 'heading', type: 'text', defaultValue: 'The Saint Andrew Society' },
+            {
+              name: 'text',
+              type: 'textarea',
+              defaultValue:
+                'A worldwide Marian association of young women who wish to respond to Our Lord’s two requests, made by Our Lady at Fatima. They meet each month at our chapel.',
+            },
+            image('image', 'Photo in the arch (upright).'),
+            { name: 'buttonLabel', type: 'text', defaultValue: 'Meet the Society' },
+          ],
+        },
+        {
           name: 'school',
           label: 'School',
           fields: [

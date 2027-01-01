@@ -9,7 +9,7 @@ import type { Event, Post } from '@/payload-types'
 import { can } from '../access/permissions'
 import type { ResourceSlug } from '../access/resources'
 
-type DraftGlobal = 'home-page' | 'mass-schedule'
+type DraftGlobal = 'home-page' | 'mass-schedule' | 'saint-andrew-society'
 
 /**
  * The signed-in CMS user, if their role may see `slug`. Null for everyone else,

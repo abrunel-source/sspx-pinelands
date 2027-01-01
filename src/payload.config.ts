@@ -20,7 +20,9 @@ import { Users } from './collections/Users'
 import { AnnouncementBanner } from './globals/AnnouncementBanner'
 import { HomePage } from './globals/HomePage'
 import { MassSchedule } from './globals/MassSchedule'
+import { SaintAndrewSociety } from './globals/SaintAndrewSociety'
 import { SiteSettings } from './globals/SiteSettings'
+import { SOCIETY_PATH } from './lib/society'
 import { getServerSideURL, getTrustedOrigins } from './lib/url'
 
 const filename = fileURLToPath(import.meta.url)
@@ -56,7 +58,7 @@ export default buildConfig({
     },
   },
   collections: [Posts, Events, Feasts, Media, FormSubmissions, Donations, Users, Roles],
-  globals: [HomePage, MassSchedule, AnnouncementBanner, SiteSettings],
+  globals: [HomePage, SaintAndrewSociety, MassSchedule, AnnouncementBanner, SiteSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
@@ -76,13 +78,17 @@ export default buildConfig({
   plugins: [
     seoPlugin({
       collections: ['posts'],
-      globals: ['home-page'],
+      globals: ['home-page', 'saint-andrew-society'],
       uploadsCollection: 'media',
-      generateTitle: ({ doc }) =>
-        doc?.title ? `${doc.title} · SSPX Cape Town` : 'Our Lady of the Blessed Sacrament · SSPX Cape Town',
-      generateDescription: ({ doc }) => doc?.excerpt || '',
-      generateURL: ({ doc, collectionSlug }) =>
-        collectionSlug === 'posts' && doc?.slug ? `${serverURL}/news/${doc.slug}` : serverURL,
+      generateTitle: ({ doc, globalSlug }) => {
+        if (globalSlug === 'saint-andrew-society') return 'The Saint Andrew Society · SSPX Cape Town'
+        return doc?.title ? `${doc.title} · SSPX Cape Town` : 'Our Lady of the Blessed Sacrament · SSPX Cape Town'
+      },
+      generateDescription: ({ doc }) => doc?.excerpt || doc?.hero?.intro || '',
+      generateURL: ({ doc, collectionSlug, globalSlug }) => {
+        if (globalSlug === 'saint-andrew-society') return `${serverURL}${SOCIETY_PATH}`
+        return collectionSlug === 'posts' && doc?.slug ? `${serverURL}/news/${doc.slug}` : serverURL
+      },
     }),
     // Uploads go to Vercel Blob in production. Locally they are kept in ./media.
     // alwaysInsertFields keeps the database schema identical with and without a

@@ -15,6 +15,7 @@
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
+    "seed:society:dry-run": "cross-env NODE_ENV=production NODE_OPTIONS=--no-deprecation payload run src/scripts/society-seed-dry-run.ts",
     "typecheck": "tsc --noEmit",
     "test:unit": "cross-env NODE_OPTIONS=--no-deprecation payload run tests/unit.ts",
     "test:itn": "cross-env NODE_OPTIONS=--no-deprecation payload run tests/itn.ts",

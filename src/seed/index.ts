@@ -33,6 +33,7 @@ import {
   roles,
 } from './data'
 import { PROCESSION_PHOTOS, withPhotos } from './procession'
+import { CREST_MEDIA, societyContent } from './saint-andrew-society'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 // A fresh context for every call: Payload's storage plugin keeps a "skip
@@ -56,6 +57,7 @@ const MEDIA: { file: string; alt: string; caption?: string; focalX?: number; foc
   { file: 'christ-the-king-procession.jpg', alt: PROCESSION_PHOTO_ALT, ...PROCESSION_FOCAL_POINT },
   ...PROCESSION_PHOTOS,
   { file: 'open-letter-cover.jpg', alt: 'Cover of Open Letter to Confused Catholics by Archbishop Marcel Lefebvre' },
+  ...CREST_MEDIA,
 ]
 
 // --- Where photos are stored ----------------------------------------------
@@ -200,6 +202,16 @@ if (!homePage.updatedAt) {
     await payload.updateGlobal({ slug: 'home-page', data: { ...data, _status: 'published' }, context: context() })
     log('added missing photos to the home page')
   }
+}
+
+const society = await payload.findGlobal({ slug: 'saint-andrew-society', depth: 0 })
+if (!society.updatedAt) {
+  await payload.updateGlobal({
+    slug: 'saint-andrew-society',
+    data: { ...societyContent(mediaIds), _status: 'published' },
+    context: context(),
+  })
+  log('published Saint Andrew Society page')
 }
 
 // --- Posts -----------------------------------------------------------------

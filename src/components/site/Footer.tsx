@@ -46,6 +46,7 @@ export const Footer = ({
           <li><Link href="/#calendar">Feasts &amp; calendar</Link></li>
           <li><Link href="/#listen">Sermons &amp; podcast</Link></li>
           <li><Link href="/#school">Homeschooling</Link></li>
+          <li><Link href="/saint-andrew-society">Saint Andrew Society</Link></li>
           <li><Link href="/news">News</Link></li>
           <li><Link href={giveHref()}>Give</Link></li>
         </ul>

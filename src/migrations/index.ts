@@ -26,6 +26,11 @@ import * as migration_20261210_220500_remove_charnock_material from './20261210_
 import * as migration_20261220_100000_notices_16_30_december from './20261220_100000_notices_16_30_december';
 import * as migration_20261220_140000_mass_times_v3 from './20261220_140000_mass_times_v3';
 import * as migration_20261220_160000_home_mass_schedule_christmas_week from './20261220_160000_home_mass_schedule_christmas_week';
+import * as migration_20261231_100000_saint_andrew_society from './20261231_100000_saint_andrew_society';
+import * as migration_20261231_100100_saint_andrew_society_content from './20261231_100100_saint_andrew_society_content';
+import * as migration_20261231_100200_saint_andrew_society_whatsapp from './20261231_100200_saint_andrew_society_whatsapp';
+import * as migration_20261231_100300_saint_andrew_society_golive from './20261231_100300_saint_andrew_society_golive';
+import * as migration_20261231_100400_saint_andrew_society_wording from './20261231_100400_saint_andrew_society_wording';
 
 export const migrations = [
   {
@@ -167,5 +172,30 @@ export const migrations = [
     up: migration_20261220_160000_home_mass_schedule_christmas_week.up,
     down: migration_20261220_160000_home_mass_schedule_christmas_week.down,
     name: '20261220_160000_home_mass_schedule_christmas_week',
+  },
+  {
+    up: migration_20261231_100000_saint_andrew_society.up,
+    down: migration_20261231_100000_saint_andrew_society.down,
+    name: '20261231_100000_saint_andrew_society',
+  },
+  {
+    up: migration_20261231_100100_saint_andrew_society_content.up,
+    down: migration_20261231_100100_saint_andrew_society_content.down,
+    name: '20261231_100100_saint_andrew_society_content',
+  },
+  {
+    up: migration_20261231_100200_saint_andrew_society_whatsapp.up,
+    down: migration_20261231_100200_saint_andrew_society_whatsapp.down,
+    name: '20261231_100200_saint_andrew_society_whatsapp',
+  },
+  {
+    up: migration_20261231_100300_saint_andrew_society_golive.up,
+    down: migration_20261231_100300_saint_andrew_society_golive.down,
+    name: '20261231_100300_saint_andrew_society_golive',
+  },
+  {
+    up: migration_20261231_100400_saint_andrew_society_wording.up,
+    down: migration_20261231_100400_saint_andrew_society_wording.down,
+    name: '20261231_100400_saint_andrew_society_wording',
   },
 ];

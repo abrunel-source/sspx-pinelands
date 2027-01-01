@@ -10,6 +10,7 @@ import { ContactForm, EmailSignupForm } from '@/components/site/Forms'
 import { LiveAgenda, LiveHeroMasses } from '@/components/site/LiveMasses'
 import { MediaImage } from '@/components/site/MediaImage'
 import { Divider, Hearts, RoseWindow } from '@/components/site/Ornament'
+import { Crest, JoinLink, JoinNumber, LadyFrame, meetingText } from '@/components/site/Society'
 import { YouTubeEmbed } from '@/components/site/YouTubeEmbed'
 import { CATEGORY_LABELS, formatDate, formatEventWhen, formatFeastDate, telHref, toRoman } from '@/lib/format'
 import { upcomingMasses } from '@/lib/masses'
@@ -20,11 +21,13 @@ import {
   getMassSchedule,
   getNextEvent,
   getPosts,
+  getSaintAndrewSociety,
   getSiteSettings,
   getUpcomingFeasts,
 } from '@/lib/queries'
 import { payfastEnabled, payfastMode } from '@/lib/payfast'
 import { capeTownNoon, type MassClock } from '@/lib/rollover'
+import { SOCIETY_PATH } from '@/lib/society'
 import { getServerSideURL } from '@/lib/url'
 
 const COLOUR_LABELS: Record<string, string> = {
@@ -46,7 +49,7 @@ const YouTubeIcon = () => (
 )
 
 export const HomePageView = async ({ clock }: { clock: MassClock }) => {
-  const [home, schedule, settings, nextEvent, posts, feasts, banner, noticeHref] = await Promise.all([
+  const [home, schedule, settings, nextEvent, posts, feasts, banner, noticeHref, society] = await Promise.all([
     getHomePage(),
     getMassSchedule(),
     getSiteSettings(),
@@ -55,11 +58,16 @@ export const HomePageView = async ({ clock }: { clock: MassClock }) => {
     getUpcomingFeasts(4),
     getAnnouncementBanner(),
     getMassNoticeHref(),
+    getSaintAndrewSociety(),
   ])
 
   // Null while the home page is not published: visitors get a 404, never the draft.
   if (!home) notFound()
   const { hero, visit, listen, community, school, news, give, contact } = home
+  const sas = home.saintAndrewSociety
+  // Hidden while the Society's own content is not published.
+  const showSociety = sas?.show === true && society !== null
+  const ageGroups = society?.groups?.items ?? []
   const quote = home.quote ?? {}
   const homily = settings.latestHomily
   // Past dated Masses are left out here, and the Live lists drop further ones at each midnight.
@@ -327,13 +335,21 @@ export const HomePageView = async ({ clock }: { clock: MassClock }) => {
       </section>
 
       {/* Community */}
-      <section id="community" className="pat-cream" aria-labelledby="community-heading">
+      <section id="community" className={`pat-cream${showSociety ? ' before-sas' : ''}`} aria-labelledby="community-heading">
         <div className="container section">
-          <div className="section-intro">
-            {community.eyebrow && <p className="eyebrow">{community.eyebrow}</p>}
-            <h2 id="community-heading" className="display">{community.heading}</h2>
-            <Divider />
-            {community.intro && <p className="lede">{community.intro}</p>}
+          <div className={showSociety ? 'parish-head' : undefined}>
+            <div className="section-intro">
+              {community.eyebrow && <p className="eyebrow">{community.eyebrow}</p>}
+              <h2 id="community-heading" className="display">{community.heading}</h2>
+              <Divider />
+              {community.intro && <p className="lede">{community.intro}</p>}
+            </div>
+            {showSociety && (
+              <a href="#saint-andrew-society" className="parish-crest">
+                <Crest requests={society.requests} sizes="(max-width: 640px) 104px, 138px" />
+                <span>The Saint Andrew Society</span>
+              </a>
+            )}
           </div>
           {community.gallery && community.gallery.length > 0 && (
             <div className="gallery">
@@ -371,8 +387,47 @@ export const HomePageView = async ({ clock }: { clock: MassClock }) => {
         </div>
       </section>
 
+      {/* Saint Andrew Society, directly under Parish life */}
+      {showSociety && (
+        <div id="saint-andrew-society" className="sas-home-wrap">
+          <section className="sas-home" aria-labelledby="sas-heading">
+            <div className="container">
+              <LadyFrame image={sas.image ?? society.hero?.image} />
+              <div className="sas-home-copy">
+                <div className="sas-home-head">
+                  <div>
+                    <h2 id="sas-heading" className="display">{sas.heading || 'The Saint Andrew Society'}</h2>
+                    <Divider />
+                  </div>
+                  <Crest requests={society.requests} sizes="(max-width: 640px) 92px, 168px" />
+                </div>
+                {sas.text && <p className="sas-home-text">{sas.text}</p>}
+                {ageGroups.length > 0 && (
+                  <ul className="sas-groups">
+                    {ageGroups.map((group) => (
+                      <li key={group.id}>
+                        {group.name}
+                        <span>ages {group.ages}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="sas-next">
+                  <strong>Next meeting:</strong> {meetingText(society.meeting, capeTownNoon(clock.day))}
+                </p>
+                <div className="actions">
+                  <Link href={SOCIETY_PATH} className="btn btn-navy">{sas.buttonLabel || 'Meet the Society'}</Link>
+                  <JoinLink join={society.join} className="text-link" />
+                </div>
+                <JoinNumber join={society.join} />
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
       {/* School */}
-      <section id="school" className="bg-card rule-y" aria-labelledby="school-heading">
+      <section id="school" className={`bg-card rule-y${showSociety ? ' after-sas' : ''}`} aria-labelledby="school-heading">
         <div className="container section split">
           {school.image && typeof school.image === 'object' && (
             <div className="offset-frame">
